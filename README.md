@@ -4,6 +4,7 @@ A portfolio you play. The whole screen is a pool table. Pot one of five balls an
 
 - Drag anywhere, pull back, let go. The ring around the cue ball closes at full power. Drag back to where you started to cancel.
 - Keyboard: arrows aim and set power, space shoots, Shift is finer.
+- The site opens on seven questions, one per project. **Play the table**, or `#table`, goes to the game.
 - **Index** lists every section for people who would rather read. Sections have links: `#projects`, `#work`, `#skills`, `#about`, `#contact`.
 
 Plain HTML, CSS and ES modules. No build step.
