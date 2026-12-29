@@ -79,3 +79,4 @@ summary{cursor:pointer;font-weight:800;font-size:20px;min-height:44px;display:fl
 @media(max-width:600px){.things{grid-template-columns:repeat(2,minmax(0,1fr))}.thing{width:min(100%,112px)}.things h3:first-child span{font-size:18px}}
 @media(prefers-reduced-motion:reduce){.thing{transition:none}}
 #name p{max-width:15.5em}article .thing{width:112px;margin:0 0 16px -2px}
+.things small{font-size:15px;line-height:1.25;font-weight:700;margin-bottom:4px}

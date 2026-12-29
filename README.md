@@ -3,8 +3,9 @@
 A portfolio you play. The whole screen is a pool table. Pot one of five balls and its section opens.
 
 - Drag anywhere, pull back, let go. The ring around the cue ball closes at full power. Drag back to where you started to cancel.
+- Tap a ball or its name to open that section without playing. The ball stays on the table.
 - Keyboard: arrows aim and set power, space shoots, Shift is finer.
-- **Index** lists every section for people who would rather read. Sections have links: `#projects`, `#work`, `#skills`, `#about`, `#contact`.
+- **Index** lists every section for people who would rather read, and each one leads on to the next. Sections have links: `#projects`, `#work`, `#skills`, `#about`, `#contact`.
 
 Plain HTML, CSS and ES modules. No build step.
 

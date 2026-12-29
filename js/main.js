@@ -62,20 +62,37 @@ const aimAt = () => { const b = t.targets.sort((a, b) => a.n - b.n)[0] || { x: 0
 /* ---------- one control for thumb and mouse: drag anywhere, let go ---------- */
 const FULL = () => Math.max(120, Math.min(210, Math.min(v.w, v.h) * 0.36)), DEAD = 16;
 const stage = $('stage'), ready = () => phase === 'idle' && !page && t.targets.length > 0;
+// What a tap at this point would open: the nearest ball or name. Balls are only 20px wide on a phone, so a finger gets a wider target. The cue ball counts too, and opens nothing.
+function under(x, y, touch) {
+  const r = R * v.ppm, near = t.balls.filter(b => b.on).map(b => ({ b, d: Math.hypot(v.w / 2 + b.x * v.ppm - x, v.h / 2 + b.y * v.ppm - y) - r, reach: touch ? Math.max(4, 22 - r) : 2 }));
+  for (const e of $('names').children) { const b = t.targets.find(b => b.n === +e.dataset.n), q = e.getBoundingClientRect(); if (b) near.push({ b, d: Math.hypot(Math.max(q.left - x, 0, x - q.right), Math.max(q.top - y, 0, y - q.bottom)), reach: touch ? 10 : 2 }); }
+  const hit = near.filter(k => k.d <= k.reach).sort((a, b) => a.d - b.d)[0]; return hit?.b.n ? hit.b : null;
+}
+// A tap reads the section; the ball stays and no shot is counted. The second half of a double-click lands on the page, so pointer clicks there wait half a second. Keyboard clicks have no detail and always work.
+let settle = 0; const read = b => { settle = performance.now() + 500; open(byBall(b.n), [v.w / 2 + b.x * v.ppm, v.h / 2 + b.y * v.ppm], !calm, false, 'tapped'); };
+for (const k of ['mousedown', 'click']) $('page').addEventListener(k, e => { if (e.detail && performance.now() < settle) { e.preventDefault(); e.stopPropagation(); } }, true);
+// A control is bigger than its word. Where that spare edge covers a ball or a name, the ball or name wins.
+$('home').addEventListener('click', e => {
+  if (!e.detail || !e.target.closest('#cloth,#index,#sound') || !ready() || queue.length || spots.some(k => e.clientX > k[0] && e.clientX < k[2] && e.clientY > k[1] && e.clientY < k[3])) return;
+  const b = under(e.clientX, e.clientY, false); if (b) { e.preventDefault(); e.stopPropagation(); wake(); cancel(); read(b); }
+}, true);
 stage.addEventListener('pointerdown', e => {
-  wake(); if (drag) { cancel(); return; } if (e.button || !ready()) return; drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, log: [], full: false }; aim = null; try { stage.setPointerCapture(e.pointerId); } catch { /* synthetic event */ } names(); poke();
+  wake(); if (drag) { cancel(); return; } if (e.button || !ready()) return; drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, log: [], full: false, far: false, tap: queue.length ? null : under(e.clientX, e.clientY, e.pointerType === 'touch') }; aim = null; stage.style.cursor = ''; try { stage.setPointerCapture(e.pointerId); } catch { /* synthetic event */ } names(); poke();
 });
 stage.addEventListener('pointermove', e => {
+  if (!drag && e.pointerType === 'mouse') stage.style.cursor = ready() && under(e.clientX, e.clientY, false) ? 'pointer' : '';
   if (!drag || e.pointerId !== drag.id) return; const all = e.getCoalescedEvents?.() || []; for (const p of all.length ? all : [e]) { drag.x = p.clientX; drag.y = p.clientY; }
-  const dx = drag.x0 - drag.x, dy = drag.y0 - drag.y, l = Math.hypot(dx, dy); if (l < DEAD) { aim = null; drag.full = false; drag.log.length = 0; say('Let go here to cancel'); poke(); return; }
-  const pull = Math.min(1, (l - DEAD) / FULL()), angle = assist(t, Math.atan2(dy, dx)); if (!aim) say(''); aim = { angle, pull }; drag.log.push({ at: performance.now(), angle, pull }); if (drag.log.length > 40) drag.log.shift();
+  const dx = drag.x0 - drag.x, dy = drag.y0 - drag.y, l = Math.hypot(dx, dy); if (l < DEAD) { aim = null; drag.full = false; drag.log.length = 0; if (drag.far || !drag.tap) say('Let go here to cancel'); poke(); return; }
+  drag.far = true; const pull = Math.min(1, (l - DEAD) / FULL()), angle = assist(t, Math.atan2(dy, dx)); if (!aim) say(''); aim = { angle, pull }; drag.log.push({ at: performance.now(), angle, pull }); if (drag.log.length > 40) drag.log.shift();
   if (pull >= 1 && !drag.full) { drag.full = true; buzz(18); } else if (pull < 0.97) drag.full = false; poke();
 });
 stage.addEventListener('pointerup', e => {
-  if (!drag || e.pointerId !== drag.id) return; wake(); const log = drag.log, now = performance.now(), last = aim; drag = null; if (!last) { cancel(); return; }
+  if (!drag || e.pointerId !== drag.id) return; wake(); const log = drag.log, now = performance.now(), last = aim, b = !drag.far && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < DEAD && ready() ? drag.tap : null; drag = null;
+  if (!last) { cancel(); if (b) read(b); return; }
   // A thumb rolls as it lifts. Use the aim from just before that, unless the pull changed on purpose.
   const steady = [...log].reverse().find(p => now - p.at > 45) || last, use = Math.abs(steady.pull - last.pull) < 0.12 ? steady : last; strike(use.angle, use.pull);
 });
+stage.addEventListener('touchend', e => { if (page) e.preventDefault(); }, { passive: false });   // or the same tap would also click whatever the page put under the finger
 stage.addEventListener('pointercancel', () => cancel()); stage.addEventListener('contextmenu', e => { e.preventDefault(); cancel(); });
 function cancel() { drag = null; aim = null; keys = 0; say(); names(); poke(); }
 function strike(angle, pull) { if (!ready()) return; touched = true; keys = 0; aim = { angle, pull, at: performance.now() }; phase = 'strike'; say(''); names(); poke(); }
@@ -116,7 +133,7 @@ function look(now, hint) {                                  // what the aiming o
 }
 function pot(e) {
   play('pot', 1, side(e.x)); buzz(e.b.n ? [30, 40, 30] : 12); fx.push({ x: e.x, y: e.y, r: 0.16, k: 0, c: PAINT[e.b.n] }); if (!e.b.n) { scratch = true; return; }
-  queue.push({ s: byBall(e.b.n), at: [v.w / 2 + e.x * v.ppm, v.h / 2 + e.y * v.ppm], ball: true }); if (queue.length === 1 && !page) setTimeout(next, calm ? 0 : 420);
+  queue.push({ s: byBall(e.b.n), at: [v.w / 2 + e.x * v.ppm, v.h / 2 + e.y * v.ppm], ball: 'potted' }); if (queue.length === 1 && !page) setTimeout(next, calm ? 0 : 420);
 }
 const FACTS = ['Cue chalk has no chalk in it.', 'Old celluloid balls could explode.', 'Cloth is green to look like grass.', 'The tip touches for 1/1000 of a second.'];
 // The name gives way under a passing ball: letters go light, then recover. Nothing moves.
@@ -127,23 +144,25 @@ function rest() {
 }
 
 /* ---------- pages: the potted ball floods the screen with its colour ---------- */
-const next = () => { const q = queue.shift(); if (q) open(q.s, q.at, !calm, q.ball); };
+const next = () => { const q = queue.shift(); if (q) open(q.s, q.at, !calm, false, q.ball); };
 const link = ([a, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(a)}</a>`;
 const body = b => `${b.role ? `<p class="when">${esc(b.role)}. ${esc(b.when || '')}</p>` : ''}<ul>${b.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>${b.stack.length ? `<p class="stack">${b.stack.map(esc).join(', ')}</p>` : ''}${b.links.length ? `<p class="links">${b.links.map(link).join('')}</p>` : ''}`;
 const some = (n, one, many) => `${n} ${n === 1 ? one : many}`, subject = () => { const q = tally(game); return touched && q.n ? '?subject=' + encodeURIComponent(`Your table: ${some(q.n, 'shot', 'shots')}, ${some(q.miss, 'miss', 'misses')}`) : ''; };   // only for someone who has played
 function html(s) {
   if (s.poster) { const q = tally(game), top = self === self.top, files = !!(navigator.canShare && top); return `<h2 id="pt" tabindex="-1">Your game</h2><p class="intro">Drawn the way a coach would. Numbers are where you shot from. Dots are cushions.</p><img id="sheet" alt="Poster of your game: ${q.n} shots, ${q.miss} without a pot, ${q.rails} cushions."><p class="links">${files ? '<button data-share>Share</button>' : ''}${top ? '<a data-save download="my-game.png">Save</a>' : ''}<button data-rack>Rack again</button></p><p class="tip">${top ? '' : 'Press and hold the poster, or right-click it, to save.'}</p>`; }
   if (s.index) return `<h2 id="pt" tabindex="-1" class="small">Everything on the table</h2><nav class="big">${sections.map(q => `<a href="#${q.id}" style="--c:${PAINT[q.n]}"><i></i>${esc(q.name)}</a>`).join('')}</nav><p class="links">${me.links.map(link).join('')}</p>`;
-  if (s.fold) return `<h2 id="pt" tabindex="-1" class="small">${esc(s.title)}</h2><div class="things">${s.items.map((b, i) => `<h3><button data-open="${i}" aria-expanded="false" aria-controls="made${i}">${object(b.name)}<b>${esc(b.name)}</b><span>${esc(b.line)}</span></button></h3><section id="made${i}" aria-label="${esc(b.name)}" hidden>${hasLive(b.name) ? `<figure data-live="${esc(b.name)}"></figure>` : ''}<details${innerWidth > 760 ? ' open' : ''}><summary>How it works</summary>${body(b)}</details></section>`).join('')}</div>`;
+  if (s.fold) return `<h2 id="pt" tabindex="-1" class="small">${esc(s.title)}</h2><div class="things">${s.items.map((b, i) => `<h3><button data-open="${i}" aria-expanded="false" aria-controls="made${i}">${object(b.name)}<b>${esc(b.name)}</b>${b.kind === 'Hackathon winner' ? `<small>${esc(b.kind)}</small>` : ''}<span>${esc(b.line)}</span></button></h3><section id="made${i}" aria-label="${esc(b.name)}" hidden>${hasLive(b.name) ? `<figure data-live="${esc(b.name)}"></figure>` : ''}<details${innerWidth > 760 ? ' open' : ''}><summary>How it works</summary>${body(b)}</details></section>`).join('')}</div>`;
   return `<h2 id="pt" tabindex="-1">${esc(s.title)}</h2>${s.intro ? `<p class="intro">${esc(s.intro)}</p>` : ''}
     ${s.contact ? `<p class="mail"><a href="mailto:${esc(me.email)}${subject()}">${esc(me.email)}</a></p><p class="links"><button data-copy>Copy email</button>${me.links.map(link).join('')}</p>` : ''}
     ${s.groups ? `<dl>${s.groups.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${b.split(/, (?![^(]*\))/).map(x => `<span>${esc(x)}</span>`).join('')}</dd></div>`).join('')}</dl>` : ''}
     ${s.items ? s.items.map(b => `<article><div>${object(b.name)}<h3>${esc(b.name)}</h3><p>${esc(b.line)}</p></div><div>${body(b)}</div></article>`).join('') : ''}`;
 }
 const GAME = { poster: true, id: 'game', n: 'game' }, INDEX = { index: true, id: 'index', n: 0 };
-function open(s, at = [v.w / 2, v.h / 2], animate = !calm, ball = false) {
-  land?.(); const p = $('page'), was = page; page = { s, at }; p.dataset.n = s.n; $('page-in').innerHTML = html(s); mount($('page-in')); if (s.poster) poster(); $('back').textContent = queue.length ? `Next: ${queue[0].s.name}` : finale() ? 'See your game' : 'Back to the table'; p.hidden = false; p.scrollTop = 0; $('home').inert = true;
-  const r = Math.hypot(Math.max(at[0], v.w - at[0]), Math.max(at[1], v.h - at[1])), done = () => { if (page?.s === s) page.full = true; }; $('pt').focus({ preventScroll: true }); hash('#' + s.id); if (!was) names();
+// `read` marks a visit that began at the Index: its sections lead on to each other and never to the table.
+const onward = () => page?.read && !page.s.index ? sections[sections.indexOf(page.s) + 1] || INDEX : null;
+function open(s, at = [v.w / 2, v.h / 2], animate = !calm, read = !!s.index, ball = null) {
+  land?.(); const p = $('page'), was = page; page = { s, at, read }; const on = onward(); p.dataset.n = s.n; $('page-in').innerHTML = html(s); mount($('page-in')); if (s.poster) poster(); $('back').textContent = on ? on.index ? 'Back to the Index' : `Next: ${on.name}` : queue.length ? `Next: ${queue[0].s.name}` : finale() ? 'See your game' : 'Back to the table'; p.hidden = false; p.scrollTop = 0; $('home').inert = true;
+  const r = Math.hypot(Math.max(at[0], v.w - at[0]), Math.max(at[1], v.h - at[1])), done = () => { if (page?.s === s) page.full = true; }; hash('#' + s.id); $('pt').focus({ preventScroll: true }); if (!was) names();
   if (animate) { p.animate([{ clipPath: `circle(${R * v.ppm}px at ${at[0]}px ${at[1]}px)` }, { clipPath: `circle(${r + 10}px at ${at[0]}px ${at[1]}px)` }], { duration: 620, easing: 'cubic-bezier(.7,0,.2,1)' }).onfinish = done; play('flood', 1); if (s.n) play('note', NOTE[s.n]); const slot = ball && document.querySelector('.things .thing'); if (slot) land = fly($('fly'), { x: at[0], y: at[1], r: R * v.ppm }, slot); } else done();
 }
 // One project open at a time, under its own row. The page moves only as far as it must to show the panel.
@@ -165,12 +184,13 @@ function close(force) {
   p.animate([{ clipPath: `circle(${r}px at ${at[0]}px ${at[1]}px)` }, { clipPath: `circle(0px at ${at[0]}px ${at[1]}px)` }], { duration: 420, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' }).onfinish = e => { end(); e.target.cancel(); };
 }
 let own = ''; const hash = h => { own = h; if (location.hash === h) return; try { if (h) location.hash = h; else history.replaceState(null, '', location.pathname + location.search); } catch { /* sandboxed */ } };
-function route(animate) { const id = location.hash.slice(1), dare = id.match(/^beat-(\d{1,3})$/); if (dare) { beat = +dare[1]; own = location.hash; say(); return; } if (location.hash === own) return; own = location.hash; const s = id === 'index' ? INDEX : byId(id); if (s) { queue = []; open(s, undefined, animate); } else if (page) close(true); }
+function route(animate) { const id = location.hash.slice(1), dare = id.match(/^beat-(\d{1,3})$/); if (dare) { beat = +dare[1]; own = location.hash; say(); return; } if (location.hash === own) return; own = location.hash; const s = id === 'index' ? INDEX : byId(id); if (s) { queue = []; open(s, undefined, animate, !!s.index || !!page?.read); } else if (page) close(true); }
 
-$('back').addEventListener('click', () => close()); $('x').addEventListener('click', () => close(true));
-$('index').addEventListener('click', e => { e.preventDefault(); wake(); if (drag) cancel(); const r = e.currentTarget.getBoundingClientRect(); open(INDEX, [r.left + r.width / 2, r.top + r.height / 2]); });
+const middle = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+$('back').addEventListener('click', e => { const on = onward(); if (on) open(on, middle(e.currentTarget), !calm, true); else close(); }); $('x').addEventListener('click', () => close(true));
+$('index').addEventListener('click', e => { e.preventDefault(); wake(); if (drag) cancel(); open(INDEX, middle(e.currentTarget)); });
 $('page-in').addEventListener('click', async e => {
-  const a = e.target.closest('.big a'), c = e.target.closest('[data-copy]'); if (a) { e.preventDefault(); const r = a.querySelector('i').getBoundingClientRect(); open(byId(a.hash.slice(1)), [r.left + r.width / 2, r.top + r.height / 2]); }
+  const a = e.target.closest('.big a'), c = e.target.closest('[data-copy]'); if (a) { e.preventDefault(); open(byId(a.hash.slice(1)), middle(a.querySelector('i')), !calm, true); }
   const o = e.target.closest('[data-open]'); if (o) unfold(o); if (e.target.closest('[data-rack]')) { close(true); rack(); } const sh = e.target.closest('[data-share]'); if (sh) share(sh);
   if (c) { try { await navigator.clipboard.writeText(me.email); c.textContent = 'Copied'; } catch { c.textContent = 'Press and hold the address to copy'; } }
 });
