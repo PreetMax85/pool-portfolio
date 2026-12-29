@@ -90,12 +90,12 @@ function paint(g, n, k, a, b, potted) {
   if (f) flip(g, n, turn); else ball(g, n, (1 - go) * Math.min(l / (big * 0.62), Math.PI * 3), dx, dy); g.restore();
 }
 // `at` is where the ball was and its radius, `slot` the finished object waiting on the page. Never catches a tap. Returns a way to stop early.
-export function fly(cv, n, at, slot, ms = 800) {
+export function fly(cv, n, at, slot, ms = 760) {
   const d = Math.min(2, devicePixelRatio || 1), g = cv.getContext('2d'), box = slot.viewBox.baseVal; cv.width = innerWidth * d; cv.height = innerHeight * d; cv.hidden = false; slot.style.visibility = 'hidden'; let live = true;
   const clock = cv.animate([{ opacity: 1 }, { opacity: 1 }], { duration: ms }), stop = () => { if (!live) return; live = false; clock.cancel(); cv.hidden = true; slot.style.visibility = ''; };
   const draw = () => { if (!live) return; const q = slot.getBoundingClientRect(), u = q.width / box.width; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, cv.width, cv.height); paint(g, n, clamp((clock.currentTime || 0) / ms), at, { x: q.left - box.x * u, y: q.top - box.y * u, r: u * EDGE }, at.potted); requestAnimationFrame(draw); };
   clock.onfinish = () => { stop(); settle(slot, n); };
-  clock.pause(); requestAnimationFrame(() => { if (!live) return; try { clock.startTime = document.timeline.currentTime; } catch { clock.play(); } draw(); });   // counts from the first frame anyone can see; after that a slow device drops frames, it doesn't run late
+  clock.pause(); requestAnimationFrame(() => { if (!live) return; try { clock.startTime = performance.now(); } catch { clock.play(); } draw(); });   // real time from the first frame anyone can see (the frame clock can lag after a busy moment); after that a slow device drops frames, it doesn't run late
   return stop;
 }
 // What the object does once it has landed: the clock winds back, the ribbon drops.
