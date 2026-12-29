@@ -1,0 +1,1 @@
+{"name":"pool-portfolio","private":true,"type":"module","scripts":{"start":"npx serve .","test":"node --test"}}
