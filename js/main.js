@@ -34,7 +34,7 @@ function names() {
   const controls = []; for (const [id, way] of [['cloth', 1], ['index', -1], ['sound', -1], ['say', -1]]) {
     const e = $(id); if (!e.textContent) continue; const k = document.createRange(); k.selectNodeContents(e); const w = k.getBoundingClientRect().width, right = getComputedStyle(e).textAlign === 'right'; let l = 0, q = 0; for (let o = e; o; o = o.offsetParent) { l += o.offsetLeft; q += o.offsetTop; }
     const x0 = right ? l + e.offsetWidth - 12 - w : l + (e.offsetWidth - w) / 2, mid = q + e.offsetHeight / 2; let best = null;
-    for (let n = 0; n < 9; n++) { const y = mid + way * n * 17, p = [x0 - 5, y - 12, x0 + w + 5, y + 12], hit = [...balls, ...controls, ...ink].reduce((a, k) => a + over(p, k), 0); if (!best || hit < best.hit) best = { hit, p, n }; if (!hit) break; }
+    for (let n = 0; n < 13; n++) { const y = mid + way * n * 17, p = [x0 - 5, y - 12, x0 + w + 5, y + 12], hit = [...balls, ...controls, ...ink].reduce((a, k) => a + over(p, k), 0); if (!best || hit < best.hit) best = { hit, p, n }; if (!hit) break; }
     e.style.transform = best.n ? `translateY(${way * best.n * 17}px)` : ''; controls.push(best.p);
   } spots = controls;
   const taken = [...controls, ...balls, ...v.geo.pockets.map(p => disc(X(p.x), Y(p.y), p.r * v.ppm + 2))];
@@ -139,6 +139,8 @@ const FACTS = ['Cue chalk has no chalk in it.', 'Old celluloid balls could explo
 // The name gives way under a passing ball: letters go light, then recover. Nothing moves.
 function press() { for (const { e, r } of letters) { const over = phase === 'roll' && t.balls.some(b => { if (!b.on || Math.hypot(b.vx, b.vy) < 0.05) return false; const x = v.w / 2 + b.x * v.ppm, y = v.h / 2 + b.y * v.ppm, q = R * v.ppm; return x > r.left - q && x < r.right + q && y > r.top - q && y < r.bottom + q; }); e.classList.toggle('lit', over); } }
 function light(e) { const x = v.w / 2 + e.x * v.ppm, y = v.h / 2 + e.y * v.ppm; fx.push({ k: 0, sight: v.sights.reduce((a, s) => Math.hypot(s[0] - x, s[1] - y) < Math.hypot(a[0] - x, a[1] - y) ? s : a) }); }   // the nearest diamond answers
+// Nothing left to pot, but the cue ball is still rolling: play the rest of the shot out at once, so the poster is complete.
+function finish() { if (phase !== 'roll') return; for (let n = 0; n < 60000 && t.moving(); n++) { t.step(); track(game, t); } for (const e of t.events) { mark(game, e); if (e.t === 'pot' && !e.b.n) scratch = true; } t.events.length = 0; rest(); }
 function rest() {
   phase = 'idle'; roll(0); if (scratch) { t.spotCue(0, t.geo.hy * 0.3); if (!page) say('Scratch. ' + FACTS[fact++ % FACTS.length]); setTimeout(() => { if (phase === 'idle' && !drag) say(); }, 4200); } else say(); names(); poke(1800);
 }
@@ -165,10 +167,15 @@ function open(s, at = [v.w / 2, v.h / 2], animate = !calm, read = !!s.index, bal
   const r = Math.hypot(Math.max(at[0], v.w - at[0]), Math.max(at[1], v.h - at[1])), done = () => { if (page?.s === s) page.full = true; }; hash('#' + s.id); $('pt').focus({ preventScroll: true }); if (!was) names();
   if (animate) { p.animate([{ clipPath: `circle(${R * v.ppm}px at ${at[0]}px ${at[1]}px)` }, { clipPath: `circle(${r + 10}px at ${at[0]}px ${at[1]}px)` }], { duration: 620, easing: 'cubic-bezier(.7,0,.2,1)' }).onfinish = done; play('flood', 1); if (s.n) play('note', NOTE[s.n]); const slot = ball && document.querySelector('.things .thing'); if (slot) land = fly($('fly'), { x: at[0], y: at[1], r: R * v.ppm }, slot); } else done();
 }
-// One project open at a time, under its own row. The page moves only as far as it must to show the panel.
+// One project open at a time. On wide screens all seven line up as a shelf with the panel right below; elsewhere it opens under its own row.
 function unfold(b) {
-  const on = b.getAttribute('aria-expanded') !== 'true', top = b.getBoundingClientRect().top; for (const e of document.querySelectorAll('[data-open]')) { const me = on && e === b; e.setAttribute('aria-expanded', me); $(e.getAttribute('aria-controls')).hidden = !me; }
-  const p = $('page'); p.scrollTop += b.getBoundingClientRect().top - top; if (!on) return; const q = $(b.getAttribute('aria-controls')).getBoundingClientRect(), by = Math.min(q.bottom - v.h + 20, q.top - 84); if (by > 0) p.scrollBy({ top: by, behavior: calm ? 'auto' : 'smooth' });
+  const p = $('page'), box = b.closest('.things'), on = b.getAttribute('aria-expanded') !== 'true', shelf = innerWidth > 1000, things = [...box.querySelectorAll('.thing')], was = things.map(e => e.getBoundingClientRect()), top = b.getBoundingClientRect().top;
+  for (const e of box.querySelectorAll('[data-open]')) { const me = on && e === b; e.setAttribute('aria-expanded', me); $(e.getAttribute('aria-controls')).hidden = !me; } box.classList.toggle('shelf', on);
+  if (shelf) { p.scrollTop = 0; if (!calm) things.forEach((e, i) => { const a = was[i], q = e.getBoundingClientRect(); e.animate([{ transformOrigin: '0 0', transform: `translate(${a.left - q.left}px,${a.top - q.top}px) scale(${a.width / q.width})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,.9,.3,1)' }); }); return; }
+  p.scrollTop += b.getBoundingClientRect().top - top; if (!on) return;
+  // Scroll only as far as it must: the object stays in view with its panel, and no words stop under the ×.
+  const x = $('x').getBoundingClientRect(), words = [...box.querySelectorAll('h3 :is(b,small,span),section:not([hidden]) :is(.who,.ask)')].map(e => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()]; }).flat(), hid = n => words.some(q => q.right > x.left - 4 && q.left < x.right && q.bottom - n > x.top - 4 && q.top - n < x.bottom + 4);
+  const end = $(b.getAttribute('aria-controls')).getBoundingClientRect().bottom, most = Math.min(end - v.h + 20, b.getBoundingClientRect().top - 12), at = p.scrollTop; let by = Math.max(-at, Math.min(most, p.scrollHeight - p.clientHeight - at)); for (let n = 0; n < 160 && hid(by) && by - 2 > -at; n++) by -= 2; if (Math.abs(by) > 1 && (by > 0 || most < 0 || hid(0))) p.scrollBy({ top: by, behavior: calm ? 'auto' : 'smooth' });
 }
 const finale = () => !seen && t.targets.length === 0;
 function poster() {
@@ -179,11 +186,18 @@ async function share(b) {
   try { const blob = await new Promise(r => page.cv.toBlob(r)), files = [new File([blob], 'my-game.png', { type: 'image/png' })]; await navigator.share(navigator.canShare({ files }) ? { files, text: `${text} ${url}` } : { text, url }); } catch (e) { if (e.name !== 'AbortError') b.textContent = 'Press and hold the poster to save'; }
 }
 function close(force) {
-  if (!page) return; land?.(); if (queue.length && !force) { next(); return; } if (finale() && !force && phase === 'idle') { open(GAME); return; } const p = $('page'), at = page.at, r = Math.hypot(v.w, v.h); queue = []; page = null; play('flood', 0.6); hash(''); $('home').inert = false; poke(1500); say(); names();
+  if (!page) return; land?.(); if (queue.length && !force) { next(); return; } if (finale() && !force) { finish(); open(GAME); return; } const p = $('page'), at = page.at, r = Math.hypot(v.w, v.h); queue = []; page = null; play('flood', 0.6); hash(''); $('home').inert = false; poke(1500); say(); names();
   const end = () => { if (!page) { p.hidden = true; stage.focus({ preventScroll: true }); } }; if (calm) return end();
   p.animate([{ clipPath: `circle(${r}px at ${at[0]}px ${at[1]}px)` }, { clipPath: `circle(0px at ${at[0]}px ${at[1]}px)` }], { duration: 420, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' }).onfinish = e => { end(); e.target.cancel(); };
 }
-let own = ''; const hash = h => { own = h; if (location.hash === h) return; try { if (h) location.hash = h; else history.replaceState(null, '', location.pathname + location.search); } catch { /* sandboxed */ } };
+// Every page opened adds one step to the browser's history. Closing goes back over all of them, so the next Back leaves the site.
+let own = '', leaving = false, held = null; const deep = () => { try { return history.state?.deep || 0; } catch { return 0; } }, plain = () => { try { history.replaceState(null, '', location.pathname + location.search); } catch { /* sandboxed */ } };
+const hash = h => {
+  own = h; if (leaving) { held = h; return; } if (location.hash === h) return;
+  if (!h) { const n = deep(); if (n) { leaving = true; history.go(-n); } else plain(); return; }
+  try { history.pushState({ deep: deep() + 1 }, '', h); } catch { try { location.hash = h; } catch { /* sandboxed */ } }
+};
+addEventListener('popstate', () => { if (!leaving) return; leaving = false; plain(); const h = held; held = null; if (h) hash(h); });
 function route(animate) { const id = location.hash.slice(1), dare = id.match(/^beat-(\d{1,3})$/); if (dare) { beat = +dare[1]; own = location.hash; say(); return; } if (location.hash === own) return; own = location.hash; const s = id === 'index' ? INDEX : byId(id); if (s) { queue = []; open(s, undefined, animate, !!s.index || !!page?.read); } else if (page) close(true); }
 
 const middle = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
