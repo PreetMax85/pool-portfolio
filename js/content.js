@@ -92,6 +92,15 @@ const items = {
 };
 
 
+// Skills the `stack` lists don't name, each backed by that project's or job's own text above, or by its public repo.
+export const alsoUsed = {
+  RAG: ['lecturelens'], evals: ['lecturelens'], guardrails: ['lecturelens'],   // retrieval stages and off-topic guardrails in the text; eval/results.json in the repo
+  'tool calling': ['trace'],                                                   // "an MCP tool-calling loop"
+  'agent harnesses': ['Elex Exchange'],                                        // "a Claude Code multi-agent harness"
+  JavaScript: ['teawindcss'],                                                  // its stack says "Vanilla JavaScript"
+  SQL: ['Elex Exchange'],                                                      // a PostgreSQL schema with 65 migrations and row-level security
+};
+
 // Five balls, five sections. `n` is the number on the ball.
 export const sections = [
   { n: 1, id: 'projects', name: 'Projects', title: 'Things I built', items: [1, 2, 3, 4, 5, 6, 7].map(i => items[i]), fold: true },
