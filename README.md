@@ -21,6 +21,7 @@ Plain HTML, CSS and ES modules. No build step.
 | `js/live.js` | The working model inside each project, built from that repo's rules |
 | `js/mood.js` | Four cloths that follow the visitor's clock |
 | `js/poster.js` | Records a game and draws it as a poster |
+| `js/unfold.js`, `js/foldout.js` | Remembers a bank shot, measures how straight it unfolds, and draws the unfolding |
 | `js/main.js` | Input, game loop, section pages |
 
 The first commit holds v0, with 3D and pixel looks and a roguelike run mode.
