@@ -1,6 +1,6 @@
 import { Table, R, TICK, trace, assist, turnBalls } from './physics.js';
 import { geometry, scatter } from './layout.js'; import { paintTable, drawTable } from './draw.js'; import { PAINT } from './balls.js';
-import { me, sections } from './content.js'; import { play, wake, sound } from './audio.js'; import { WebHaptics } from '../vendor/haptics.js';
+import { me, sections } from './content.js'; import { play, wake, sound, roll } from './audio.js'; import { WebHaptics } from '../vendor/haptics.js';
 
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -9,6 +9,7 @@ let haptics = null; try { haptics = new WebHaptics(); } catch { /* no vibration 
 const buzz = ms => { try { Promise.resolve(haptics?.trigger(ms)).catch(() => {}); } catch { /* optional */ } };
 
 let v = null, t = null, phase = 'idle', aim = null, drag = null, fx = [], queue = [], touched = false, awake = 0, demo = 0, scratch = false, keys = 0, page = null, moved = 0;
+const side = x => x / v.geo.hx, NOTE = { 1: 0.75, 2: 0.8909, 3: 1, 5: 1.1225, 8: 1.4983 };   // each section has its own soft note
 const poke = (ms = 700) => { awake = Math.max(awake, performance.now() + ms); };
 
 /* ---------- table ---------- */
@@ -49,7 +50,7 @@ stage.addEventListener('pointermove', e => {
   if (pull >= 1 && !drag.full) { drag.full = true; buzz(18); } else if (pull < 0.97) drag.full = false; poke();
 });
 stage.addEventListener('pointerup', e => {
-  if (!drag || e.pointerId !== drag.id) return; const log = drag.log, now = performance.now(), last = aim; drag = null; if (!last) { cancel(); return; }
+  if (!drag || e.pointerId !== drag.id) return; wake(); const log = drag.log, now = performance.now(), last = aim; drag = null; if (!last) { cancel(); return; }
   // A thumb rolls as it lifts. Use the aim from just before that, unless the pull changed on purpose.
   const steady = [...log].reverse().find(p => now - p.at > 45) || last, use = Math.abs(steady.pull - last.pull) < 0.12 ? steady : last; strike(use.angle, use.pull);
 });
@@ -66,10 +67,10 @@ stage.addEventListener('blur', () => { if (keys && phase === 'idle') cancel(); }
 let prev = 0, acc = 0;
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(0.05, (now - prev) / 1000); prev = now; if (document.hidden) return;
-  if (phase === 'strike' && now - aim.at > (calm ? 0 : 75)) { play('cue', aim.pull); buzz(8 + aim.pull * 14); t.shoot(aim.angle, aim.pull); phase = 'roll'; aim = null; scratch = false; acc = 0; }
+  if (phase === 'strike' && now - aim.at > (calm ? 0 : 75)) { play('cue', aim.pull, side(t.cue.x)); buzz(8 + aim.pull * 14); t.shoot(aim.angle, aim.pull); phase = 'roll'; aim = null; scratch = false; acc = 0; }
   if (phase === 'roll') {
     acc += dt * (t.time > 5 ? 2 : 1); while (acc >= TICK) { t.step(); acc -= TICK; }
-    for (const e of t.events) { if (e.t === 'pot') pot(e); else play(e.t, e.v); if (e.t === 'hit' && e.v > 1.6 && now - moved > 90) { moved = now; buzz(6); } } t.events.length = 0; poke(); if (!t.moving()) rest();
+    for (const e of t.events) { if (e.t === 'pot') pot(e); else play(e.t, e.v, side(e.x)); if (e.t === 'hit' && e.v > 1.6 && now - moved > 90) { moved = now; buzz(6); } } t.events.length = 0; roll(t.balls.reduce((n, b) => n + (b.on ? Math.hypot(b.vx, b.vy) : 0), 0)); poke(); if (!t.moving()) rest();
   }
   for (const b of t.balls) if (!b.on && b.sink > 0) { b.sink = Math.max(0, b.sink - dt * 4.5); b.x += (b.p.x - b.x) * Math.min(1, dt * 16); b.y += (b.p.y - b.y) * Math.min(1, dt * 16); poke(); }
   turnBalls(t, phase === 'roll' && t.time > 5 ? dt * 2 : dt, phase !== 'roll'); for (const f of fx) f.k += dt / 0.5; fx = fx.filter(f => f.k < 1);
@@ -89,11 +90,11 @@ function look(now, hint) {                                  // what the aiming o
   return null;
 }
 function pot(e) {
-  play('pot'); buzz(e.b.n ? [30, 40, 30] : 12); fx.push({ x: e.x, y: e.y, r: 0.16, k: 0, c: PAINT[e.b.n] }); if (!e.b.n) { scratch = true; return; }
+  play('pot', 1, side(e.x)); buzz(e.b.n ? [30, 40, 30] : 12); fx.push({ x: e.x, y: e.y, r: 0.16, k: 0, c: PAINT[e.b.n] }); if (!e.b.n) { scratch = true; return; }
   queue.push({ s: byBall(e.b.n), at: [v.w / 2 + e.x * v.ppm, v.h / 2 + e.y * v.ppm] }); if (queue.length === 1 && !page) setTimeout(next, calm ? 0 : 420);
 }
 function rest() {
-  phase = 'idle'; if (scratch) { t.spotCue(0, t.geo.hy * 0.3); if (!page) say('Cue ball back on the table'); setTimeout(() => { if (phase === 'idle' && !drag) say(); }, 1800); } else say(); names(); poke(1800);
+  phase = 'idle'; roll(0); if (scratch) { t.spotCue(0, t.geo.hy * 0.3); if (!page) say('Cue ball back on the table'); setTimeout(() => { if (phase === 'idle' && !drag) say(); }, 1800); } else say(); names(); poke(1800);
 }
 
 /* ---------- pages: the potted ball floods the screen with its colour ---------- */
@@ -111,10 +112,10 @@ const INDEX = { index: true, id: 'index', n: 0 };
 function open(s, at = [v.w / 2, v.h / 2], animate = !calm) {
   const p = $('page'), was = page; page = { s, at }; p.dataset.n = s.n; $('page-in').innerHTML = html(s); $('back').textContent = queue.length ? `Next: ${queue[0].s.name}` : 'Back to the table'; p.hidden = false; p.scrollTop = 0; $('home').inert = true;
   const r = Math.hypot(Math.max(at[0], v.w - at[0]), Math.max(at[1], v.h - at[1])), done = () => { if (page?.s === s) page.full = true; }; $('pt').focus({ preventScroll: true }); hash('#' + s.id); if (!was) names();
-  if (animate) { p.animate([{ clipPath: `circle(${R * v.ppm}px at ${at[0]}px ${at[1]}px)` }, { clipPath: `circle(${r + 10}px at ${at[0]}px ${at[1]}px)` }], { duration: 620, easing: 'cubic-bezier(.7,0,.2,1)' }).onfinish = done; play('good'); } else done();
+  if (animate) { p.animate([{ clipPath: `circle(${R * v.ppm}px at ${at[0]}px ${at[1]}px)` }, { clipPath: `circle(${r + 10}px at ${at[0]}px ${at[1]}px)` }], { duration: 620, easing: 'cubic-bezier(.7,0,.2,1)' }).onfinish = done; play('flood', 1); if (s.n) play('note', NOTE[s.n]); } else done();
 }
 function close(force) {
-  if (!page) return; if (queue.length && !force) { next(); return; } const p = $('page'), at = page.at, r = Math.hypot(v.w, v.h); queue = []; page = null; hash(''); $('home').inert = false; poke(1500); say(); names();
+  if (!page) return; if (queue.length && !force) { next(); return; } const p = $('page'), at = page.at, r = Math.hypot(v.w, v.h); queue = []; page = null; play('flood', 0.6); hash(''); $('home').inert = false; poke(1500); say(); names();
   const end = () => { if (!page) { p.hidden = true; stage.focus({ preventScroll: true }); } }; if (calm) return end();
   p.animate([{ clipPath: `circle(${r}px at ${at[0]}px ${at[1]}px)` }, { clipPath: `circle(0px at ${at[0]}px ${at[1]}px)` }], { duration: 420, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' }).onfinish = e => { end(); e.target.cancel(); };
 }
@@ -133,5 +134,5 @@ $('sound').addEventListener('click', () => { wake(); setSound(!sound.on); }); le
 
 $('names').innerHTML = sections.map(s => `<span data-n="${s.n}">${esc(s.name)}</span>`).join('');
 try { await Promise.race([document.fonts.load('800 40px "Schibsted Grotesk"'), new Promise(r => setTimeout(r, 1200))]); } catch { /* fallback font */ }
-layout(); demo = performance.now() + 700; say(); addEventListener('resize', layout); addEventListener('hashchange', () => route(!calm)); route(false); requestAnimationFrame(frame); document.body.classList.add('ready');
+layout(); demo = performance.now() + 700; say(); addEventListener('resize', layout); document.addEventListener('visibilitychange', () => roll(0)); addEventListener('hashchange', () => route(!calm)); route(false); requestAnimationFrame(frame); document.body.classList.add('ready');
 window.pool = { get s() { return { phase, page: page?.s.id, aim, touched, left: t.targets.map(b => b.n), t, v }; }, strike };

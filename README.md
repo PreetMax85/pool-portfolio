@@ -17,6 +17,7 @@ Plain HTML, CSS and ES modules. No build step.
 | `js/layout.js` | Table size per screen and where the balls start |
 | `js/physics.js` | Simulation and aiming. Friction and power live in `K`. |
 | `js/draw.js`, `js/balls.js` | Table, guide dots, power ring, cue, balls |
+| `js/audio.js` | Every sound, synthesised. No audio files. |
 | `js/main.js` | Input, game loop, section pages |
 
 The first commit holds v0, with 3D and pixel looks and a roguelike run mode.
