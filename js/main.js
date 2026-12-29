@@ -1,6 +1,6 @@
 import { Table, R, TICK, trace, assist, turnBalls } from './physics.js';
 import { geometry, scatter } from './layout.js'; import { paintTable, drawTable, C } from './draw.js'; import { MOODS, byHour, after } from './mood.js'; import { newGame, begin, track, mark, turn, tally, paintPoster } from './poster.js'; import { PAINT } from './balls.js';
-import { me, sections } from './content.js'; import { hasLive, mount } from './live.js'; import { play, wake, sound, roll } from './audio.js'; import { WebHaptics } from '../vendor/haptics.js';
+import { me, sections } from './content.js'; import { hasLive, mount } from './live.js'; import { play, wake, sound, roll } from './audio.js'; import * as fold from './fold.js'; import { WebHaptics } from '../vendor/haptics.js';
 
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -130,18 +130,21 @@ function rest() {
 const next = () => { const q = queue.shift(); if (q) open(q.s, q.at); };
 const link = ([a, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(a)}</a>`;
 const body = b => `${b.role ? `<p class="when">${esc(b.role)}. ${esc(b.when || '')}</p>` : ''}<ul>${b.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>${b.stack.length ? `<p class="stack">${b.stack.map(esc).join(', ')}</p>` : ''}${b.links.length ? `<p class="links">${b.links.map(link).join('')}</p>` : ''}`;
-function html(s) {
+function html(s, item) {
+  if (s.front) return FRONT.html;
   if (s.poster) { const q = tally(game), top = self === self.top, files = !!(navigator.canShare && top); return `<h2 id="pt" tabindex="-1">Your game</h2><p class="intro">Drawn the way a coach would. Numbers are where you shot from. Dots are cushions.</p><img id="sheet" alt="Poster of your game: ${q.n} shots, ${q.miss} without a pot, ${q.rails} cushions."><p class="links">${files ? '<button data-share>Share</button>' : ''}${top ? '<a data-save download="my-game.png">Save</a>' : ''}<button data-rack>Rack again</button></p><p class="tip">${top ? '' : 'Press and hold the poster, or right-click it, to save.'}</p>`; }
   if (s.index) return `<h2 id="pt" tabindex="-1" class="small">Everything on the table</h2><nav class="big">${sections.map(q => `<a href="#${q.id}" style="--c:${PAINT[q.n]}"><i></i>${esc(q.name)}</a>`).join('')}</nav><p class="links">${me.links.map(link).join('')}</p>`;
   return `<h2 id="pt" tabindex="-1">${esc(s.title)}</h2>${s.intro ? `<p class="intro">${esc(s.intro)}</p>` : ''}
     ${s.contact ? `<p class="mail"><a href="mailto:${esc(me.email)}">${esc(me.email)}</a></p><p class="links"><button data-copy>Copy email</button>${me.links.map(link).join('')}</p>` : ''}
     ${s.groups ? `<dl>${s.groups.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${b.split(/, (?![^(]*\))/).map(x => `<span>${esc(x)}</span>`).join('')}</dd></div>`).join('')}</dl>` : ''}
-    ${s.items ? s.items.map((b, i) => s.fold ? `<details${i ? '' : ' open'}><summary><h3>${esc(b.name)}</h3><p>${esc(b.line)}</p></summary><div>${hasLive(b.name) ? `<figure data-live="${esc(b.name)}"></figure>` : ''}<div>${body(b)}</div></div></details>` : `<article><div><h3>${esc(b.name)}</h3><p>${esc(b.line)}</p></div><div>${body(b)}</div></article>`).join('') : ''}`;
+    ${s.items ? s.items.map((b, i) => s.fold ? `<details${(item ? b.name === item : !i) ? ' open' : ''}><summary><h3>${esc(b.name)}</h3><p>${esc(b.line)}</p></summary><div>${hasLive(b.name) ? `<figure data-live="${esc(b.name)}"></figure>` : ''}<div>${body(b)}</div></div></details>` : `<article><div><h3>${esc(b.name)}</h3><p>${esc(b.line)}</p></div><div>${body(b)}</div></article>`).join('') : ''}`;
 }
+// The front page is written in index.html, so it shows before any script runs. `base` is where closing a section goes back to.
+const FRONT = { front: true, id: '', n: 'fold', html: $('page-in').innerHTML }; let base = 'table', early = false;
 const GAME = { poster: true, id: 'game', n: 'game' }, INDEX = { index: true, id: 'index', n: 0 };
-function open(s, at = [v.w / 2, v.h / 2], animate = !calm) {
-  const p = $('page'), was = page; page = { s, at }; p.dataset.n = s.n; $('page-in').innerHTML = html(s); mount($('page-in')); if (s.poster) poster(); $('back').textContent = queue.length ? `Next: ${queue[0].s.name}` : finale() ? 'See your game' : 'Back to the table'; p.hidden = false; p.scrollTop = 0; $('home').inert = true;
-  const r = Math.hypot(Math.max(at[0], v.w - at[0]), Math.max(at[1], v.h - at[1])), done = () => { if (page?.s === s) page.full = true; }; $('pt').focus({ preventScroll: true }); hash('#' + s.id); if (!was) names();
+function open(s, at = [v.w / 2, v.h / 2], animate = !calm, item) {
+  const p = $('page'), was = page; page = { s, at }; p.dataset.n = s.n; const kept = early && s.front; early = false; if (!kept) { fold.stop(); $('page-in').innerHTML = html(s, item); mount($('page-in')); } if (s.front) { base = 'fold'; if (!kept) fold.start($('page-in'), calm); } if (s.poster) poster(); $('back').textContent = queue.length ? `Next: ${queue[0].s.name}` : base === 'fold' ? 'Back' : finale() ? 'See your game' : 'Back to the table'; $('x').setAttribute('aria-label', base === 'fold' ? 'Close and go back' : 'Close and go back to the table'); p.hidden = false; p.scrollTop = 0; if (item) p.scrollTop = p.querySelector('details[open]').getBoundingClientRect().top - 24; $('home').inert = true;
+  const r = Math.hypot(Math.max(at[0], v.w - at[0]), Math.max(at[1], v.h - at[1])), done = () => { if (page?.s === s) page.full = true; }; if (!kept) $('pt').focus({ preventScroll: true }); hash(s.id && '#' + s.id); if (!was) names();
   if (animate) { p.animate([{ clipPath: `circle(${R * v.ppm}px at ${at[0]}px ${at[1]}px)` }, { clipPath: `circle(${r + 10}px at ${at[0]}px ${at[1]}px)` }], { duration: 620, easing: 'cubic-bezier(.7,0,.2,1)' }).onfinish = done; play('flood', 1); if (s.n) play('note', NOTE[s.n]); } else done();
 }
 const finale = () => !seen && t.targets.length === 0;
@@ -153,21 +156,25 @@ async function share(b) {
   try { const blob = await new Promise(r => page.cv.toBlob(r)), files = [new File([blob], 'my-game.png', { type: 'image/png' })]; await navigator.share(navigator.canShare({ files }) ? { files, text: `${text} ${url}` } : { text, url }); } catch (e) { if (e.name !== 'AbortError') b.textContent = 'Press and hold the poster to save'; }
 }
 function close(force) {
-  if (!page) return; if (queue.length && !force) { next(); return; } if (finale() && !force && phase === 'idle') { open(GAME); return; } const p = $('page'), at = page.at, r = Math.hypot(v.w, v.h); queue = []; page = null; play('flood', 0.6); hash(''); $('home').inert = false; poke(1500); say(); names();
+  if (!page) return; if (queue.length && !force) { next(); return; } if (base === 'fold' && !page.s.front) { queue = []; open(FRONT, page.at); return; } if (finale() && !force && phase === 'idle') { open(GAME); return; } const p = $('page'), at = page.at, r = Math.hypot(v.w, v.h); queue = []; page = null; fold.stop(); play('flood', 0.6); hash('#table'); $('home').inert = false; poke(1500); say(); names();
   const end = () => { if (!page) { p.hidden = true; stage.focus({ preventScroll: true }); } }; if (calm) return end();
   p.animate([{ clipPath: `circle(${r}px at ${at[0]}px ${at[1]}px)` }, { clipPath: `circle(0px at ${at[0]}px ${at[1]}px)` }], { duration: 420, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' }).onfinish = e => { end(); e.target.cancel(); };
 }
-let own = ''; const hash = h => { own = h; if (location.hash === h) return; try { if (h) location.hash = h; else history.replaceState(null, '', location.pathname + location.search); } catch { /* sandboxed */ } };
-function route(animate) { const id = location.hash.slice(1), dare = id.match(/^beat-(\d{1,3})$/); if (dare) { beat = +dare[1]; own = location.hash; say(); return; } if (location.hash === own) return; own = location.hash; const s = id === 'index' ? INDEX : byId(id); if (s) { queue = []; open(s, undefined, animate); } else if (page) close(true); }
+let own = ''; const hash = h => { own = h; if (location.hash === h) return; try { if (h && h !== '#table') location.hash = h; else history.replaceState(null, '', location.pathname + location.search + h); } catch { /* sandboxed */ } };
+function route(animate) { const id = location.hash.slice(1), dare = id.match(/^beat-(\d{1,3})$/); if (dare) { beat = +dare[1]; own = location.hash; say(); return; } if (location.hash === own) return; own = location.hash; const s = !id ? FRONT : id === 'index' ? INDEX : byId(id); if (id === 'table') base = 'table'; if (s) { queue = []; open(s, undefined, animate); } else if (page) close(true); }
 
 $('back').addEventListener('click', () => close()); $('x').addEventListener('click', () => close(true));
 $('index').addEventListener('click', e => { e.preventDefault(); wake(); if (drag) cancel(); const r = e.currentTarget.getBoundingClientRect(); open(INDEX, [r.left + r.width / 2, r.top + r.height / 2]); });
 $('page-in').addEventListener('click', async e => {
+  const go = e.target.closest('.hop'); if (go && v && !e.ctrlKey && !e.metaKey) {   // front page links. Before the table is ready they are plain links, and route() picks them up
+    e.preventDefault(); wake(); const r = go.getBoundingClientRect(), at = e.detail ? [e.clientX, e.clientY] : [r.left + r.width / 2, r.top + r.height / 2], id = go.hash.slice(1); if (id !== 'table') { open(byId(id), at, undefined, go.dataset.item); return; }
+    try { history.pushState(null, '', '#table'); } catch { /* sandboxed */ } base = 'table'; page.at = at; close(true); return;
+  }
   const a = e.target.closest('.big a'), c = e.target.closest('[data-copy]'); if (a) { e.preventDefault(); const r = a.querySelector('i').getBoundingClientRect(); open(byId(a.hash.slice(1)), [r.left + r.width / 2, r.top + r.height / 2]); }
   if (e.target.closest('[data-rack]')) { close(true); rack(); } const sh = e.target.closest('[data-share]'); if (sh) share(sh);
   if (c) { try { await navigator.clipboard.writeText(me.email); c.textContent = 'Copied'; } catch { c.textContent = 'Press and hold the address to copy'; } }
 });
-$('again').addEventListener('click', rack); $('game').addEventListener('click', () => open(GAME)); addEventListener('keydown', e => { if (e.key === 'Escape' && page) close(true); });
+$('again').addEventListener('click', rack); $('game').addEventListener('click', () => open(GAME)); addEventListener('keydown', e => { if (e.key === 'Escape' && page && !page.s.front) close(true); });
 const setSound = on => { sound.on = on; $('sound').textContent = on ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', on); try { localStorage.setItem('pool.sound', JSON.stringify(on)); } catch { /* private mode */ } };
 $('sound').addEventListener('click', () => { wake(); setSound(!sound.on); }); let quiet = false; try { quiet = localStorage.getItem('pool.sound') === 'false'; } catch { /* private mode */ } setSound(!quiet);
 
@@ -180,6 +187,7 @@ $('cloth').addEventListener('click', () => { picked = true; setMood(after(mood))
 function split() { const h = document.querySelector('h1'), size = parseFloat(getComputedStyle(h).fontSize); h.setAttribute('aria-label', 'Preet Jain'); for (const n of [...h.childNodes]) if (n.nodeType === 3) { const s = n.textContent, x = [...s].map((_, i) => { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 1); return r.getBoundingClientRect(); }), f = document.createDocumentFragment(); [...s].forEach((c, i) => { const e = document.createElement('span'); e.textContent = c; e.ariaHidden = 'true'; e.style.width = ((x[i + 1]?.left ?? x[i].right) - x[i].left) / size + 'em'; f.append(e); }); n.replaceWith(f); } }
 
 $('names').innerHTML = sections.map(s => `<span data-n="${s.n}">${esc(s.name)}</span>`).join('');
+if (!$('page').hidden) { early = true; fold.start($('page-in'), calm); }
 try { await Promise.race([document.fonts.load('800 40px "Schibsted Grotesk"'), new Promise(r => setTimeout(r, 1200))]); } catch { /* fallback font */ }
-layout(); split(); v.w = 0; layout(); demo = performance.now() + 700; say(); addEventListener('resize', layout); document.addEventListener('visibilitychange', () => roll(0)); addEventListener('hashchange', () => route(!calm)); route(false); requestAnimationFrame(frame); document.body.classList.add('ready');
+layout(); split(); v.w = 0; layout(); demo = performance.now() + 700; say(); addEventListener('resize', layout); document.addEventListener('visibilitychange', () => roll(0)); addEventListener('hashchange', () => route(!calm)); if (location.hash) route(false); else open(FRONT, undefined, false); if (!page) { fold.stop(); $('page').hidden = true; } requestAnimationFrame(frame); document.body.classList.add('ready');
 window.pool = { names, get s() { return { game, mood, phase, page: page?.s.id, aim, touched, left: t.targets.map(b => b.n), t, v }; }, strike };

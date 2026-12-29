@@ -1,6 +1,6 @@
 // Judge by pixels, independent of the placement maths: draw each label alone, the page without labels, and count cream-on-cream or covered text.
 const {launch}=require('./kit.cjs');(async()=>{const {b,open}=await launch();
-const run=async(n,w,h,m,shot)=>{const p=await open(n,{width:w,height:h},{m,hour:12});await p.waitForTimeout(300);
+const run=async(n,w,h,m,shot)=>{const p=await open(n,{width:w,height:h},{m,hour:12,hash:'#table'});await p.waitForTimeout(300);
 const res=await p.evaluate(()=>{const s=pool.s,t=s.t,v=s.v,R=.033,sp=[...document.querySelectorAll('#names span')],L=[...document.querySelectorAll('h1 span')],box=e=>e.getBoundingClientRect(),cv=document.createElement('canvas');cv.width=v.w;cv.height=v.h;const g=cv.getContext('2d',{willReadFrequently:true}),h=document.querySelector('h1');
 g.fillStyle='#000';g.font='800 '+getComputedStyle(h).fontSize+' "Schibsted Grotesk"';for(const e of L){const q=box(e),k=g.measureText(e.textContent);g.fillText(e.textContent,q.left,q.top+(q.height-k.fontBoundingBoxAscent-k.fontBoundingBoxDescent)/2+k.fontBoundingBoxAscent)}const px=g.getImageData(0,0,v.w,v.h).data;
 document.head.insertAdjacentHTML('beforeend','<style>*{transition:none!important}</style>');const o={layouts:0,labels:0,plated:0,bad:0,ctrl:0,off:0,pair:0,ball:0,worst:null};
