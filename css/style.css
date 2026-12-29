@@ -92,8 +92,7 @@ summary{cursor:pointer;font-weight:800;font-size:20px;min-height:44px;display:fl
 @media(max-width:1000px){.who span{display:none}}@media(prefers-reduced-motion:reduce){#page .ask,.a,.first{transition:none!important}}
 @media(max-height:480px){.qa{--q:26px}}
 .thing g{transform-origin:0 0}
-/* The ball lands beside the title on Skills, and as the @ of the address on Contact. */
-.hero{display:flex;align-items:center;gap:clamp(16px,3vw,44px);margin-bottom:clamp(26px,4vw,52px)}.hero .thing{width:clamp(104px,20vw,250px);flex:none}#page .hero h2{margin:0;font-size:clamp(40px,8.6vw,118px)}
+/* On Contact the ball lands as the @ of the address. */
 .mail a{white-space:nowrap}.mail a{font-size:clamp(18px,min(5.9vw,2.4vw + 28px),64px)}.mail i{display:inline-block;position:relative;width:1.3em;height:1em}.mail u{opacity:0;text-decoration:none}.mail .thing{position:absolute;left:.05em;top:.05em;width:1.2em;max-width:none}
 dd span small{display:block;font-size:14px;font-weight:500;letter-spacing:0;line-height:1.3;max-width:15em;margin:1px 0 10px}
 @media(max-height:480px){.intro{font-size:17px;margin-bottom:12px}article .thing[data-land]{width:92px}article{padding:14px 0}}

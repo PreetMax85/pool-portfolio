@@ -22,11 +22,9 @@ const dark = (r, a = 0.2, x = 0, y = 0) => path(crescent(r), shade(a), x, y), gl
 const EDGE = 96, FACE = 89.6, LEAN = [-3, -3.4], SHINE = line('M-78 -39A87 87 0 0 1 -51 -70', 6, '#fff'), RIM = { 8: 'rgba(255,247,230,.42)' }, rimOf = n => RIM[n] || shade(0.34), around = (n, f) => Array.from({ length: n }, (_, i) => f(i * TAU / n, i)), stamp = r => [disc(r + 2, shade(0.34)), disc(r, CREAM, 1.6, 1.8)];
 const PAWN = 'M-31 44H31V33C31 26 21 24 16 18C11 10 9 1 9 -5H16V-14H9.500A20 20 0 1 0 -9.5 -14H-16V-5H-9C-9 1 -11 10 -16 18C-21 24 -31 26 -31 33Z';
 const hand = (l, w) => line(`M0 12V${-l}`, w, INK), clock = (h, m) => [...stamp(80), ...around(12, (a, i) => line(`M${n2(Math.sin(a) * (i % 3 ? 68 : 62))} ${n2(-Math.cos(a) * (i % 3 ? 68 : 62))}L${n2(Math.sin(a) * 73)} ${n2(-Math.cos(a) * 73)}`, i % 3 ? 4 : 8, INK)), group([hand(36, 11)], h * 30 + m / 2, 'hour'), group([hand(59, 6.5)], h * 360 + m * 6, 'minute'), disc(7.5, RED)];
-const HEX = around(6, a => `${n2(70 * Math.sin(a + TAU / 12))} ${n2(-70 * Math.cos(a + TAU / 12))}`), hexed = k => 'M' + HEX.map(p => p.split(' ').map(q => n2(q * k)).join(' ')).join('L') + 'Z';
 const BECOMES = {
   1: { face: [...around(40, a => disc(2.5, shade(0.3), n2(79 * Math.cos(a)), n2(79 * Math.sin(a)))), ...stamp(65), group([line('M-26 -38H28M-26 -19H28M-26 -38H-9C22 -38 22 0 -9 0H-26L13 40', 10.5, INK, 'butt')], 0, '', 1, 1), SHINE] },
   2: { face: clock(3, 0), rest: clock(0, 15), after: { hour: [90, 7.5], minute: [1080, 90] }, ms: 1500 },   // three hours on the dial, wound back to fifteen minutes
-  3: { face: [path(hexed(1.03), shade(0.34), 3, 3.5), group([path(hexed(1), CREAM), path(hexed(1), shade(0.2)), disc(58, CREAM), ...[0, 120, 240].map(a => group([line('M0 -39V-49', 6, shade(0.4))], a))], 0, 'turn'), path(crescent(58, 0.1, 0.113, 1), shade(0.12)), SHINE], after: { turn: [-120, 0] }, ms: 620 },
   5: { face: [...around(48, a => line(`M${n2(75 * Math.cos(a))} ${n2(75 * Math.sin(a))}L${n2(82 * Math.cos(a))} ${n2(82 * Math.sin(a))}`, 3, shade(0.34))), ...stamp(64), path(PAWN, INK, 1, 2), SHINE], back: [path('M-46 -178H-6L22 -74H-22Z', BLUE), path('M46 -178H6L-22 -74H22Z', BLUE), path('M46 -178H6L-22 -74H22Z', shade(0.26))], box: '-100 -180 200 280' },
   8: { face: [disc(80, CREAM, 1, 1), text('@', 128, 0, 34)] },
 };
@@ -100,7 +98,7 @@ export function fly(cv, n, at, slot, ms = 800) {
   clock.pause(); requestAnimationFrame(() => { if (!live) return; try { clock.startTime = document.timeline.currentTime; } catch { clock.play(); } draw(); });   // counts from the first frame anyone can see; after that a slow device drops frames, it doesn't run late
   return stop;
 }
-// What the object does once it has landed: the clock winds back, the bolt tightens, the ribbon drops.
+// What the object does once it has landed: the clock winds back, the ribbon drops.
 function settle(slot, n) {
   const { after = {}, ms } = BECOMES[n]; for (const [name, [from, to]] of Object.entries(after)) slot.querySelector('.' + name)?.animate([{ transform: `rotate(${from}deg)` }, { transform: `rotate(${to}deg)` }], { duration: ms, easing: 'cubic-bezier(.45,0,.15,1)' });
   slot.querySelector('.back')?.animate([{ transform: 'translateY(90px) scaleY(.1)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.9,.3,1.2)' });
