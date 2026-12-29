@@ -55,3 +55,8 @@ dl div{border-top:2px solid var(--fg);padding:26px 0;display:grid;grid-template-
 #page .race{margin:0;display:grid;gap:2px}#page .race div{border:0;padding:0;display:grid;grid-template-columns:56px 1fr;gap:8px}#page .race dt{font-size:16px}#page .race dd{display:block;font-size:16px;min-height:1.4em}
 @media(min-width:761px){#page[data-n=game] #page-in{display:grid;grid-template-columns:min(46%,74vh) minmax(0,1fr);column-gap:clamp(32px,5vw,80px);grid-template-rows:auto auto auto 1fr;align-items:start}#page[data-n=game] #sheet{grid-column:1;grid-row:1/5;width:100%;margin:0}#page[data-n=game] #page-in>:not(img){grid-column:2}#page[data-n=game] h2{font-size:clamp(56px,8vw,112px);margin-bottom:24px}#page[data-n=game] .intro{margin-bottom:8px;font-size:20px}}
 @media(prefers-reduced-motion:reduce){[data-live] *{transition:none!important}}
+
+/* While a shot is on, only the table is left. The big name goes faint to aim, and comes back to meet the balls. */
+#name h1,#name p,#cloth,footer>:not(#say){transition:opacity .35s ease-out .1s}
+:is(.aiming,.playing) :is(#name p,#cloth:not(:focus-visible),footer>:not(#say):not(:focus-visible)){opacity:0;transition:opacity .14s ease-out .04s}.aiming #name h1{opacity:.1;transition:opacity .14s ease-out .04s}
+@media(prefers-reduced-motion:reduce){#name h1,#name p,#cloth,footer>*{transition:none!important}}

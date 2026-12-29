@@ -26,6 +26,7 @@ const say = text => { const e = $('say'); if (text === undefined) text = t.targe
 
 // Section names sit beside their balls when nothing is happening, on whichever side has room.
 function names() {
+  document.body.classList.toggle('aiming', !!drag || !!keys); document.body.classList.toggle('playing', phase !== 'idle');   // the page steps back while a shot is on
   const show = phase === 'idle' && !drag, box = $('names'); box.classList.toggle('off', !show); if (!show) return; const X = x => v.w / 2 + x * v.ppm, Y = y => v.h / 2 + y * v.ppm, r = R * v.ppm, line = touched ? [] : trace(t, aimAt()).path, taken = [];
   for (const id of ['name', 'cloth']) { const q = $(id).getBoundingClientRect(); taken.push([q.left, q.top, q.right, q.bottom]); } for (const b of t.balls) if (b.on) taken.push([X(b.x) - r, Y(b.y) - r, X(b.x) + r, Y(b.y) + r]);
   if (!touched) { const [[x0, y0]] = line, p = t.balls[1]; for (let i = 0; i <= 24; i++) { const x = X(x0 + (p.x - x0) * i / 15), y = Y(y0 + (p.y - y0) * i / 15), q = i > 12 && i < 15 ? r : 6; taken.push([x - q, y - q, x + q, y + q]); } }

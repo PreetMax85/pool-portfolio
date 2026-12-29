@@ -28,7 +28,8 @@ export function mixer(ac, bank) {
   const node = (k, set = {}) => { const n = ac['create' + k](); for (const p in set) n[p].value !== undefined ? n[p].value = set[p] : n[p] = set[p]; return n; };
   const wrap = d => { const b = ac.createBuffer(1, d.length, SR); b.copyToChannel(d, 0); return b; }, set = Object.fromEntries(Object.entries(bank).map(([k, v]) => [k, v.map(wrap)]));
   const out = node('Gain'), trim = node('Gain', { gain: 1 / 3 }), lim = ac.createWaveShaper(), room = ac.createConvolver(), wet = node('Gain', { gain: 0.3 });
-  const ir = ac.createBuffer(2, SR * 0.45, SR); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let s = 0; for (let i = 0; i < d.length; i++) { s += (rnd() - s) * 0.3; d[i] = i < 260 ? 0 : s * Math.exp(-i / SR / 0.075); } } room.buffer = ir;
+  const rate = ac.sampleRate, ir = ac.createBuffer(2, Math.round(rate * 0.45), rate), damp = 1 - Math.pow(0.7, SR / rate);   // must match the device's own rate (usually 48 kHz) or the browser refuses it
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let s = 0; for (let i = 0; i < d.length; i++) { s += (rnd() - s) * damp; d[i] = i < rate * 0.006 ? 0 : s * Math.exp(-i / rate / 0.075); } } room.buffer = ir;
   lim.curve = Float32Array.from({ length: 2049 }, (_, i) => { const x = (i / 1024 - 1) * 3, a = Math.abs(x); return Math.sign(x) * (a < 0.6 ? a : 0.6 + 0.35 * Math.tanh((a - 0.6) / 0.35)); });
   out.connect(trim).connect(lim).connect(ac.destination); room.connect(wet).connect(out); const last = {};
   function shot(kind, { gain, cut = 18000, rate = 1, pan = 0, send = 0.5, at = ac.currentTime }) {
@@ -57,7 +58,7 @@ if (typeof window !== 'undefined') (window.requestIdleCallback || (f => setTimeo
 export const sound = { get on() { return on; }, set on(v) { on = v; if (mix) mix.out.gain.setTargetAtTime(v ? 1 : 0, ac.currentTime, 0.02); } };
 export function wake() {
   if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
-  try { ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); mix = mixer(ac, ready()); mix.out.gain.value = on ? 1 : 0; ac.resume().catch(() => {}); } catch { ac = mix = null; }
+  try { ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); mix = mixer(ac, ready()); mix.out.gain.value = on ? 1 : 0; ac.resume().catch(() => {}); } catch (e) { console.error('No sound:', e); ac = mix = null; }
 }
 export function play(kind, v, pan) {
   if (!mix || !on || (ac.state !== 'running' && kind !== 'cue')) return; if ((kind === 'hit' || kind === 'rail') && v < 0.07) return;
