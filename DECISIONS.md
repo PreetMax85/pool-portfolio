@@ -102,6 +102,7 @@ This exists because "Contact" once printed on top of "Preet". `node tools/labels
 - **Every project has a small working demo.** Preet approved the idea; Claude designed each one from that repo's own rules. *(Both)*
 - **An earlier idea was dropped:** a second set of balls inside Projects. Preet called it friction, and was right.
 - **The demos are honest about their data.** trace uses the repo's made-up demo payments. lecturelens uses a real question, but the dot positions are illustrative. The hexathlon puzzle follows the repo's rules but was written for this site.
+- **Three demo fixes** *(Claude)*: commonplace's citation now opens the ball-of-string line its answer quotes, lecturelens keeps 4 passages because that is what the repo's own result kept for this question, and trace no longer crosses out the correct fees.
 
 **Claims corrected after reading the repos** *(Claude, so check your resume too)*
 
