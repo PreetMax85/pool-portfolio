@@ -47,8 +47,12 @@ export function drawTable(cv, v, t, s) {                   // everything that mo
   if (a && a.stick > 0) {                                   // the cue
     const q = r + Math.max(9, r * 0.85) + Math.max(5, r * 0.4), o = a.lunge ? r + 1 : q + a.pull * r * 3.2, L = Math.max(w, h) * 0.62; g.save(); g.globalAlpha = a.stick; g.translate(X(c.x), Y(c.y)); g.rotate(a.angle + Math.PI);
     const seg = (x0, x1, col, dy = 0) => { const y = x => r * (0.2 + 0.3 * x / L); g.fillStyle = col; g.beginPath(); g.moveTo(o + x0, -y(x0) + dy); g.lineTo(o + x1, -y(x1) + dy); g.lineTo(o + x1, y(x1) + dy); g.lineTo(o + x0, y(x0) + dy); g.fill(); };
-    g.save(); g.rotate(-a.angle - Math.PI); g.translate(r * 0.5, r * 0.75); g.rotate(a.angle + Math.PI); seg(0, L, C.shade); g.restore();
-    seg(0, r * 0.32, '#2f5df0'); seg(r * 0.32, r * 1.1, CREAM); seg(r * 1.1, L * 0.62, '#e9b872'); seg(L * 0.62, L * 0.645, CREAM); seg(L * 0.645, L, '#17171b'); g.restore();
+    const cue = () => {
+      g.save(); g.rotate(-a.angle - Math.PI); g.translate(r * 0.5, r * 0.75); g.rotate(a.angle + Math.PI); seg(0, L, C.shade); g.restore();
+    seg(0, r * 0.32, '#2f5df0'); seg(r * 0.32, r * 1.1, CREAM); seg(r * 1.1, L * 0.62, '#e9b872'); seg(L * 0.62, L * 0.645, CREAM); seg(L * 0.645, L, '#17171b');
+    };
+    if (!a.fade) cue(); else for (let i = 0; i < 14; i++) { g.save(); g.beginPath(); g.rect(o + a.fade * i / 14, -r * 4, a.fade / 14, r * 8); g.clip(); g.globalAlpha = 1 - i / 14; cue(); g.restore(); }   // the demo's cue is a ghost: it fades out before it reaches any text
+    g.restore();
   }
   if (a && a.finger) {                                      // where the thumb is, or where the hint says to put it
     const [x, y, x0, y0, al] = a.finger; g.globalAlpha = al; g.strokeStyle = CREAM; g.lineCap = 'round'; g.lineWidth = 2; g.setLineDash([1, 7]); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x, y); g.stroke(); g.setLineDash([]); g.fillStyle = 'rgba(255,247,230,.25)'; g.beginPath(); g.arc(x, y, 22, 0, TAU); g.fill(); g.lineWidth = 2; g.stroke(); g.globalAlpha = 1;

@@ -60,3 +60,6 @@ dl div{border-top:2px solid var(--fg);padding:26px 0;display:grid;grid-template-
 #name h1,#name p,#cloth,footer>:not(#say){transition:opacity .35s ease-out .1s}
 :is(.aiming,.playing) :is(#name p,#cloth:not(:focus-visible),footer>:not(#say):not(:focus-visible)){opacity:0;transition:opacity .14s ease-out .04s}.aiming #name h1{opacity:.1;transition:opacity .14s ease-out .04s}
 @media(prefers-reduced-motion:reduce){#name h1,#name p,#cloth,footer>*{transition:none!important}}
+
+#names span.plate{background:var(--c);color:var(--t);border-radius:5px;box-shadow:0 0 0 4px var(--c)}
+#name p{transition:opacity .35s ease-out .1s}#cloth,footer>:not(#end){transition:opacity .35s ease-out .1s,transform .35s cubic-bezier(.2,.8,.2,1)}

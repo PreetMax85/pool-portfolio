@@ -1,0 +1,186 @@
+# Why the table is the way it is
+
+If something on this site makes you wonder "who chose that, and why?", the answer should be here.
+
+**Who decided** is marked on every entry:
+
+- **Preet**: asked for it directly.
+- **Both**: Preet set the direction, Claude chose the details. Preet has seen it.
+- **Claude**: chosen without asking. These are the ones to challenge first.
+
+## The rules
+
+1. **One pot and you're reading.** Playing is fun, never a gate. Nothing may add a step between a visitor and the work. *(Preet)*
+2. **The screen is the table.** Minimal, flat, almost no buttons. *(Preet)*
+3. **Phone and laptop matter equally.** Same controls, same physics. Never fix one by breaking the other. *(Preet)*
+4. **Text is always readable.** No name, label or button may collide with another or hide under a ball. *(Preet, after a label landed on the big name)*
+5. **Every claim is true.** If a repo doesn't back it up, it doesn't go on the site. *(Claude)*
+6. **The ConnectWise story is told in Preet's own words, with photos.** No AI polish. *(Preet)*
+
+## How it got here
+
+| Version | What happened |
+| --- | --- |
+| v0 | Three looks (3D, 2D, pixel), fifteen balls, a roguelike run mode. On a phone it was hard to play, and the looks felt the same. |
+| v2 | Rebuilt from nothing: one flat look, five balls, new physics, drag from anywhere. |
+| Now | Modelled sound, live project demos, game poster, four cloths, labels that keep out of the way. |
+
+v0 is still in the first commit.
+
+## Design
+
+| Decision | Why | Who |
+| --- | --- | --- |
+| One flat look, name huge on the cloth | The three looks felt alike, so one had to be done properly | Preet |
+| Schibsted Grotesk, one font everywhere | It was already in Preet's design notes | Both |
+| Five scattered balls | Fifteen confused first-timers. Preet asked for a minimum; five came from having five sections | Both |
+| No tray or row of balls | Preet disliked it. Score beads were rejected later for the same reason | Preet |
+| Numbers 1, 2, 3, 5, 8 | Real pool colours that are easy to tell apart. The 8 is Contact because it ends the game | Claude |
+| The ball's colour floods the page | Links the shot to what it opened, so each section is a poster | Claude |
+| Page titles such as "Things I built" and "Your break" | Plain, with a little pool in them. Claude wrote these, so rewrite any that don't sound like Preet | Claude |
+| The Index link | Some people won't play, and they still need everything | Claude |
+
+### The four cloths
+
+| Hours | Cloth | Light |
+| --- | --- | --- |
+| 5 to 9 | Sage | Morning sun through a window |
+| 9 to 17 | Spruce | Plain day |
+| 17 to 21 | Burgundy | Low sun through blinds |
+| 21 to 5 | Midnight | One lamp over the table |
+
+- Preet approved cloths that follow the clock. Claude chose the colours and hours. *(Both)*
+- The idea comes from *The Hustler*, which describes how a poolroom changes through the day.
+- Cloths switch and never blend, because in-between colours looked muddy on a site we studied.
+- Tapping the cloth's name changes it. *(Claude)*
+
+## Playing
+
+| Decision | Why | Who |
+| --- | --- | --- |
+| Drag anywhere, as far as you like | On a phone your thumb shouldn't cover the cue ball | Preet |
+| The ring closes at full power | You can see maximum power without a meter | Preet |
+| Full power at about a third of the screen's shorter side | Comfortable for a thumb. Pulling further changes nothing | Claude |
+| Drag back to the start to cancel | An easy way out | Claude |
+| Everything but the table disappears while aiming | The shot is the only thing that matters then. The name stays as a faint print | Preet |
+| **Aim help** | A shot within about one degree of a pot is nudged towards it. It makes phones forgiving | Claude |
+| The aim from just before you let go is used | Thumbs roll as they lift, which used to spoil shots | Claude |
+| The first shot always works | Copying the demo pots Projects, tested on eight screen shapes | Claude |
+| No spin control | More to learn, more buttons. It can return with the roguelike | Claude |
+
+## Physics
+
+- **Adapted from [Felt & Brass](https://github.com/marginsystems/felt-and-brass)** (MIT licence). General engines such as matter.js don't model a ball sliding and then gripping the cloth. *(Claude, after Preet asked for research)*
+- **The cloth is fast on purpose.** v0's was about four times too sticky.
+- **Pockets pull slightly at the lip**, so near misses drop more kindly than in real life. *(Claude)*
+
+## Movement
+
+| What moves | Why | Who |
+| --- | --- | --- |
+| Letters of the name go thin under a passing ball | The name reacts without moving, so it stays readable | Claude |
+| The nearest rail dot lights when a ball hits the cushion | A quiet nod to how players aim with those dots | Claude |
+| The room lights up on arrival | A pool table's lamp coming on. It never delays playing | Claude |
+| The demo cue fades out | It used to run through the word "Index" | Claude |
+
+There are no scroll effects. Our research found they put some hiring reviewers off. Visitors who ask their device for less motion get less. *(Claude)*
+
+## Sound
+
+- **Made in code, with no audio files.** Preet found the first version clunky. Now each sound is modelled on its material, and harder hits are brighter as well as louder. *(Both)*
+- **Each section has its own soft note**, so clearing the table plays a small tune. *(Claude)*
+- **The bug to remember:** it was silent on most devices, because the echo only worked at 44.1 kHz and most run at 48 kHz. Always test at 48.
+
+## Labels
+
+A ball's name tries 16 directions, then moves further out, until nothing is in the way. If a ball is boxed in, its name gets a plate in the ball's colour. Controls such as Index slide aside when a ball stops under them.
+
+This exists because "Contact" once printed on top of "Preet". `node tools/labels.cjs` now tries 7,500 random layouts, half of them with the balls piled on the name.
+
+## Projects
+
+- **Every project has a small working demo.** Preet approved the idea; Claude designed each one from that repo's own rules. *(Both)*
+- **An earlier idea was dropped:** a second set of balls inside Projects. Preet called it friction, and was right.
+- **The demos are honest about their data.** trace uses the repo's made-up demo payments. lecturelens uses a real question, but the dot positions are illustrative. The hexathlon puzzle follows the repo's rules but was written for this site.
+
+**Claims corrected after reading the repos** *(Claude, so check your resume too)*
+
+| Project | Said | Now says |
+| --- | --- | --- |
+| trace | Finds the GST credit hiding | Finds the GST at risk |
+| lecturelens | 1,955+ chunks, reranked to 5 | 1,955 chunks, best 5 or fewer |
+| hexathlon | Three timed formats | Three formats (one has no clock) |
+
+## The poster
+
+Clearing the table draws your real shots the way pool coaches do: numbered positions, ball paths, cushion marks. The cloth colour records when you played. Preet approved the idea; the layout is Claude's. *(Both)*
+
+Share, Save and "beat my score" links need the site's own address, so they don't work inside the Claude preview.
+
+## Code
+
+- **Plain HTML, CSS and JavaScript, no build step.** Few things to break, easy to read. *(Claude)*
+- **MIT licence.** Preet was happy to open-source it; Claude picked the licence. *(Both)*
+- **Credits** are in [THIRD_PARTY.md](THIRD_PARTY.md). Which file does what is in the [README](README.md).
+
+## Not done yet
+
+- **ConnectWise story:** needs Preet's words and photos. The Work page is the plainest part of the site.
+- **Real devices:** checks run in a simulated phone. Only Preet has played it on a real one.
+- **Putting it online:** preetjain.com is untouched.
+
+## Ideas for next
+
+Nothing here is agreed yet. All are Claude's suggestions unless marked, in the order Claude would build them.
+
+| Idea | What it is | What it needs |
+| --- | --- | --- |
+| **1. Play against Preet** | Preet's own recorded game becomes the demo on the homepage and the score to beat. Nobody can copy that | A hidden record mode, and Preet playing a few games |
+| **2. The cloth remembers** | Every visitor's shots leave a faint chalk trail. After months, the homepage is a drawing made by everyone who came | A small database, and care that it stays faint |
+| **3. ConnectWise as a live incident** | The page opens on an alert at 3:00:00 and falls to 15:00 as you read what the agent did | Preet's story and photos |
+| **4. The roguelike** *(Preet's original idea)* | Each cleared table offers a strange new rule: a magnetic 8 ball, a moving pocket. A hidden extra, never in a recruiter's way | A design of its own. v0's run mode is a starting point |
+
+**Smaller touches**
+
+- A page for each poster, so a shared link shows the friend's game before you try to beat it.
+- A preview image for links shared on LinkedIn or WhatsApp. Worth doing before launch.
+- The same care for Work, Skills and About. They are still plain next to Projects.
+- The potted ball rolls down the page's edge as you read, then becomes the full stop at the end.
+- Drag the lamp to change the time of day, instead of tapping the cloth's name.
+
+## Ideas we dropped
+
+Kept here so nobody has to rediscover why.
+
+| Idea | Why not | Could it return? |
+| --- | --- | --- |
+| Three looks: 3D, 2D, pixel | They felt the same, and split the effort three ways | No. The four cloths give the variety |
+| All fifteen balls, racked | Confusing on a first visit | Only inside the roguelike |
+| A row of balls at the bottom | Clutter, and Preet disliked it | No |
+| Score beads on a wire | Real pool history, but it's a row of balls again | No |
+| One ball per project | A second game between a visitor and the work | No. It breaks rule 1 |
+| Run mode and power-ups | The core game had to be good first | Yes, as the roguelike |
+| Spin control | More to learn, more buttons | Yes, with the roguelike |
+| "Play a shot for me" button | The demo and the Index already cover it | Unlikely |
+| Arcade jingle when a page opens | Part of why the sound felt clunky | No |
+| Pages that animate as you scroll | Our research found they put some hiring reviewers off | No |
+| Points, levels, achievements | One designer built all of these into a portfolio, then removed them | No |
+| Ready-made physics engines | They don't model cloth | No |
+| [tailuge/billiards](https://github.com/tailuge/billiards) code | Good, but its GPL licence would have applied to this site too | No |
+| The story of the inventor who asked for more prison time to keep playing | Great, but we found no solid source | If someone finds one |
+
+## Skills worth trying
+
+Marked from [superpowers](https://github.com/obra/superpowers), [Matt Pocock](https://github.com/mattpocock/skills), [Addy Osmani](https://github.com/addyosmani/agent-skills) and [Anthropic](https://github.com/anthropics/skills). Chosen from their descriptions. **None are installed or tested here.**
+
+| When | Skill | What for |
+| --- | --- | --- |
+| **First, in the next chat** | `doubt-driven-development` (Addy) | A fresh look that argues with the decisions above |
+| Before a big idea | `grill-me` (Matt) | Tough questions before anything is built |
+| Trying a design | `prototype` (Matt) | A throwaway version to judge by feel |
+| Visual work | `frontend-design` (Anthropic) | Avoiding the look of a template |
+| A bug | `systematic-debugging` (superpowers) | Finding the cause before fixing |
+| Before saying "done" | `verification-before-completion` (superpowers) | Proof first. It might have caught the silent sound |
+| Before launch | `accessibility-engineering`, `performance-optimization`, `shipping-and-launch` (Addy) | The final checks |
+
+**Skip installing whole collections.** They overlap, and superpowers asks Claude to look for a skill before every reply, which is heavy for a project this size.

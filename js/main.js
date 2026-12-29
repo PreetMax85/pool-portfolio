@@ -19,22 +19,43 @@ function layout() {
   if (!t || (turned && !touched)) { t = new Table(geo, scatter(geo)); game = newGame(geo); }
   else if (turned) { turn(game, geo); for (const b of t.balls) [b.x, b.y] = [b.y / t.geo.hy * t.geo.hx, b.x / t.geo.hx * t.geo.hy]; t.resize(geo); } else t.resize(geo);
   document.body.style.setProperty('--rim', (w / 2 - geo.hx * ppm) + 'px'); document.body.style.setProperty('--rimy', (h / 2 - geo.hy * ppm) + 'px'); document.body.dataset.tall = geo.tall;
-  paintTable($('table'), v); letters = [...document.querySelectorAll('h1 span')].map(e => ({ e, r: e.getBoundingClientRect() })); if (drag) cancel(); names(); poke(1500);
+  paintTable($('table'), v); letters = [...document.querySelectorAll('h1 span')].map(e => ({ e, r: e.getBoundingClientRect() })); readInk(); if (drag) cancel(); names(); poke(1500);
 }
 function rack() { t = new Table(v.geo, scatter(v.geo)); game = newGame(v.geo); seen = false; phase = 'idle'; queue = []; fx = []; touched = false; demo = performance.now() + 500; say(); names(); poke(); }
-const say = text => { const e = $('say'); if (text === undefined) text = t.targets.length === 0 ? '' : touched ? '' : beat ? `Your friend took ${beat}. Drag to shoot` : 'Drag anywhere to shoot'; e.textContent = text; $('end').hidden = t.targets.length > 0 || phase !== 'idle'; };
+const say = text => { const e = $('say'); if (text === undefined) text = t.targets.length === 0 ? '' : touched ? '' : beat ? `Your friend took ${beat}. Drag to shoot` : 'Drag anywhere to shoot'; if (e.textContent !== text) { e.textContent = text; if (phase === 'idle' && !drag) queueMicrotask(names); } $('end').hidden = t.targets.length > 0 || phase !== 'idle'; };
 
 // Section names sit beside their balls when nothing is happening, on whichever side has room.
 function names() {
   document.body.classList.toggle('aiming', !!drag || !!keys); document.body.classList.toggle('playing', phase !== 'idle');   // the page steps back while a shot is on
-  const show = phase === 'idle' && !drag, box = $('names'); box.classList.toggle('off', !show); if (!show) return; const X = x => v.w / 2 + x * v.ppm, Y = y => v.h / 2 + y * v.ppm, r = R * v.ppm, line = touched ? [] : trace(t, aimAt()).path, taken = [];
-  for (const id of ['name', 'cloth']) { const q = $(id).getBoundingClientRect(); taken.push([q.left, q.top, q.right, q.bottom]); } for (const b of t.balls) if (b.on) taken.push([X(b.x) - r, Y(b.y) - r, X(b.x) + r, Y(b.y) + r]);
-  if (!touched) { const [[x0, y0]] = line, p = t.balls[1]; for (let i = 0; i <= 24; i++) { const x = X(x0 + (p.x - x0) * i / 15), y = Y(y0 + (p.y - y0) * i / 15), q = i > 12 && i < 15 ? r : 6; taken.push([x - q, y - q, x + q, y + q]); } }
+  const show = phase === 'idle' && !drag, box = $('names'); box.classList.toggle('off', !show); if (!show) return;
+  const X = x => v.w / 2 + x * v.ppm, Y = y => v.h / 2 + y * v.ppm, r = R * v.ppm, m = v.rim + 5, disc = (x, y, q) => [x - q, y - q, x + q, y + q], live = t.balls.filter(b => b.on), balls = live.map(b => disc(X(b.x), Y(b.y), r + 1));
+  const over = (p, k) => Math.max(0, Math.min(p[2], k[2]) - Math.max(p[0], k[0])) * Math.max(0, Math.min(p[3], k[3]) - Math.max(p[1], k[1]));
+  // A control never sits on a ball: it slides along until its spot is clear. Offsets ignore the slide, so this is stable mid-animation.
+  const controls = []; for (const [id, way] of [['cloth', 1], ['index', -1], ['sound', -1], ['say', -1]]) {
+    const e = $(id); if (!e.textContent) continue; const k = document.createRange(); k.selectNodeContents(e); const w = k.getBoundingClientRect().width, right = getComputedStyle(e).textAlign === 'right'; let l = 0, q = 0; for (let o = e; o; o = o.offsetParent) { l += o.offsetLeft; q += o.offsetTop; }
+    const x0 = right ? l + e.offsetWidth - 12 - w : l + (e.offsetWidth - w) / 2, mid = q + e.offsetHeight / 2; let best = null;
+    for (let n = 0; n < 9; n++) { const y = mid + way * n * 17, p = [x0 - 5, y - 12, x0 + w + 5, y + 12], hit = [...balls, ...controls, ...ink].reduce((a, k) => a + over(p, k), 0); if (!best || hit < best.hit) best = { hit, p, n }; if (!hit) break; }
+    e.style.transform = best.n ? `translateY(${way * best.n * 17}px)` : ''; controls.push(best.p);
+  } spots = controls;
+  const taken = [...controls, ...balls, ...v.geo.pockets.map(p => disc(X(p.x), Y(p.y), p.r * v.ppm + 2))];
+  if (!touched) { const [[x0, y0]] = trace(t, aimAt()).path, p = t.balls[1]; for (let i = 0; i <= 24; i++) taken.push(disc(X(x0 + (p.x - x0) * i / 15), Y(y0 + (p.y - y0) * i / 15), i > 12 && i < 15 ? r : 6)); }
+  // Try 16 directions at growing distances and take the first with nothing in the way. If a ball is truly boxed in, its name goes on a plate in the ball's own colour.
   for (const s of sections) {
-    const e = box.querySelector(`[data-n="${s.n}"]`), b = t.balls.find(b => b.n === s.n); e.hidden = !b?.on; if (e.hidden) continue; const w = e.offsetWidth, h = e.offsetHeight, x = X(b.x), y = Y(b.y), g = r + 7, m = v.rim + 6;
-    const hit = ([l, q]) => (l < m || q < m || l + w > v.w - m || q + h > v.h - m ? 50 : 0) + taken.reduce((n, k) => n + (l < k[2] && l + w > k[0] && q < k[3] && q + h > k[1] ? 1 : 0), 0);
-    const best = [[x - w / 2, y + g - 2], [x + g, y - h / 2], [x - g - w, y - h / 2], [x - w / 2, y - g - h + 2]].map(p => [hit(p), p]).sort((a, b) => a[0] - b[0])[0][1]; e.style.transform = `translate(${best[0].toFixed(1)}px,${best[1].toFixed(1)}px)`; taken.push([best[0], best[1], best[0] + w, best[1] + h]);
+    const e = box.querySelector(`[data-n="${s.n}"]`), b = live.find(b => b.n === s.n); e.hidden = !b; if (!b) continue; const w = e.offsetWidth, h = e.offsetHeight, x = X(b.x), y = Y(b.y); let best = null;
+    for (const gap of [4, 9, 15, 22, 30, 42, 58]) for (const [dx, dy, pref] of SIDES) {
+      const k = r + gap, px = x + dx * (w / 2 + k * (Math.abs(dx) > 0.9 ? 1 : 0.72)) - w / 2, py = y + dy * (h / 2 + k * (Math.abs(dy) > 0.9 ? 0.86 : 0.72)) - h / 2, p = [px, py, px + w, py + h];
+      const out = Math.max(0, m - p[0], m - p[1], p[2] - v.w + m, p[3] - v.h + m), wide = [p[0] - 4, p[1] - 2, p[2] + 4, p[3] + 2], hard = taken.reduce((n, q) => n + over(wide, q), 0), hit = hard + ink.reduce((n, q) => n + over(p, q), 0), cx = px + w / 2, cy = py + h / 2, own = Math.hypot(cx - x, cy - y), lost = live.some(c => c !== b && Math.hypot(cx - X(c.x), cy - Y(c.y)) < own) ? 14 : 0;   // closer to someone else's ball
+      const cost = out * 1e5 + hard * 400 + hit * 10 + lost + pref + gap; if (!best || cost < best.cost) best = { cost, p, hit };
+    }
+    e.classList.toggle('plate', best.hit > 0); e.style.setProperty('--c', PAINT[s.n]); e.style.setProperty('--t', s.n === 1 || s.n === 5 ? '#17171b' : '#fff7e6'); e.style.transform = `translate(${best.p[0].toFixed(1)}px,${best.p[1].toFixed(1)}px)`; taken.push(best.p);
   }
+}
+const SIDES = Array.from({ length: 16 }, (_, i) => { const a = Math.PI / 2 - i * Math.PI / 8, x = Math.cos(a), y = Math.sin(a), k = Math.max(Math.abs(x), Math.abs(y)); return [x / k, y / k, [0, 3, 4, 3, 1, 3, 4, 3, 2, 3, 4, 3, 1, 3, 4, 3][i]]; });
+// Where the printed name really has ink: one box per letter, not one box around everything, so names can use the gaps.
+let ink = [], spots = []; function readInk() {
+  const g = document.createElement('canvas').getContext('2d'), h = document.querySelector('h1'), cs = getComputedStyle(h); g.font = `800 ${cs.fontSize} "Schibsted Grotesk", Arial, sans-serif`; ink = [];
+  for (const { e, r } of letters) { const k = g.measureText(e.textContent), base = r.top + (r.height - k.fontBoundingBoxAscent - k.fontBoundingBoxDescent) / 2 + k.fontBoundingBoxAscent; ink.push([r.left - k.actualBoundingBoxLeft - 3, base - k.actualBoundingBoxAscent - 3, r.left + k.actualBoundingBoxRight + 3, base + k.actualBoundingBoxDescent + 3]); }
+  const p = document.createRange(); p.selectNodeContents(document.querySelector('#name p')); for (const q of p.getClientRects()) if (q.width) ink.push([q.left - 3, q.top, q.right + 3, q.bottom]);
 }
 const aimAt = () => { const b = t.targets.sort((a, b) => a.n - b.n)[0] || { x: 0, y: 0 }; return Math.atan2(b.y - t.cue.y, b.x - t.cue.x); };
 
@@ -78,6 +99,9 @@ function frame(now) {
   const hint = phase === 'idle' && !touched && !drag && !keys && !page; if (now > awake && !hint) return; if (page && page.full) return;
   drawTable($('balls'), v, t, { aim: look(now, hint), fx });
 }
+function reach(a, pull) {                                   // room behind the cue ball before the nearest control
+  const x = v.w / 2 + t.cue.x * v.ppm, y = v.h / 2 + t.cue.y * v.ppm, r = R * v.ppm; let d = Math.max(v.w, v.h) * 0.62; for (let q = r * 6; q < d; q += 4) { const px = x - Math.cos(a) * q, py = y - Math.sin(a) * q; if (spots.some(k => px > k[0] - 8 && px < k[2] + 8 && py > k[1] - 8 && py < k[3] + 8)) { d = q; break; } } return Math.max(r * 3, d - r * (6 + pull * 3.2));
+}
 function look(now, hint) {                                  // what the aiming overlay shows this frame
   if (!t.cue.on || !t.targets.length) return null;
   if (phase === 'strike') { return { ...trace(t, aim.angle), angle: aim.angle, pull: aim.pull, stick: 1, lunge: true }; }
@@ -86,7 +110,7 @@ function look(now, hint) {                                  // what the aiming o
   if (keys) return { ...trace(t, aim.angle), ...aim, stick: 1 };
   if (hint) {                                               // looped demonstration of the exact gesture
     const a = aimAt(), k = calm ? 0.6 : Math.max(0, (now - demo) / 3400) % 1, e = x => x * x * (3 - 2 * x), pull = 0.72 * (k < 0.12 ? 0 : k < 0.55 ? e((k - 0.12) / 0.43) : k < 0.8 ? 1 : 1 - e((k - 0.8) / 0.2)), al = k < 0.12 ? k / 0.12 : k > 0.8 ? 1 - (k - 0.8) / 0.2 : 1;
-    const x0 = v.w / 2 + (v.geo.tall ? 0.8 : -0.02) * v.geo.hx * v.ppm, y0 = v.h / 2 + (v.geo.tall ? 0.44 : 0.6) * v.geo.hy * v.ppm, l = pull * FULL() * 0.72; return { ...trace(t, a), angle: a, pull, stick: 1, finger: [x0 - Math.cos(a) * l, y0 - Math.sin(a) * l, x0, y0, al * 0.9] };
+    const x0 = v.w / 2 + (v.geo.tall ? 0.8 : -0.02) * v.geo.hx * v.ppm, y0 = v.h / 2 + (v.geo.tall ? 0.44 : v.h < 520 ? 0.3 : 0.6) * v.geo.hy * v.ppm, l = pull * FULL() * 0.72; return { ...trace(t, a), angle: a, pull, stick: 1, fade: reach(a, pull), finger: [x0 - Math.cos(a) * l, y0 - Math.sin(a) * l, x0, y0, al * 0.9] };
   }
   return null;
 }
@@ -158,4 +182,4 @@ function split() { const h = document.querySelector('h1'), size = parseFloat(get
 $('names').innerHTML = sections.map(s => `<span data-n="${s.n}">${esc(s.name)}</span>`).join('');
 try { await Promise.race([document.fonts.load('800 40px "Schibsted Grotesk"'), new Promise(r => setTimeout(r, 1200))]); } catch { /* fallback font */ }
 layout(); split(); v.w = 0; layout(); demo = performance.now() + 700; say(); addEventListener('resize', layout); document.addEventListener('visibilitychange', () => roll(0)); addEventListener('hashchange', () => route(!calm)); route(false); requestAnimationFrame(frame); document.body.classList.add('ready');
-window.pool = { get s() { return { game, mood, phase, page: page?.s.id, aim, touched, left: t.targets.map(b => b.n), t, v }; }, strike };
+window.pool = { names, get s() { return { game, mood, phase, page: page?.s.id, aim, touched, left: t.targets.map(b => b.n), t, v }; }, strike };

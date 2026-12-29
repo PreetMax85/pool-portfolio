@@ -25,4 +25,6 @@ Plain HTML, CSS and ES modules. No build step.
 
 The first commit holds v0, with 3D and pixel looks and a roguelike run mode.
 
+Why things are the way they are: [DECISIONS.md](DECISIONS.md).
+
 MIT licensed. See [THIRD_PARTY.md](THIRD_PARTY.md) for credits.
