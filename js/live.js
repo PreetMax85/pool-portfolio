@@ -1,0 +1,53 @@
+// One small working model per project, built from that repo's own rules and data. Each needs a single tap.
+import { play } from './audio.js';
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, wait = ms => new Promise(r => setTimeout(r, calm ? 0 : ms)), tap = (v = 0.9) => play('hit', v, 0);
+const go = t => `<button class="go">${t}</button>`, say = '<p class="out" role="status"></p>', inr = n => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const LIVE = {
+  // src/lib/matching: fee = amount x rate, plus 18% GST. A row passes when it lands within a rupee.
+  trace(el, $) {
+    const rows = [[1499, 35.38, 5.4, 2], [12500, 368.75, 56.25], [5050, 119.18, 18.18, 2], [6800, 240.72, 36.72], [2499, 58.98, 9, 2], [24000, 495.6, 75.6], [5600, 142.07, 21.67, 2.15], [9150, 302.32, 46.12]];
+    el.innerHTML = `<p class="q">Eight payments. Which fees are wrong?</p>${go('Check the fees')}<div class="rows"><div class="head"><span>Paid</span><span>Fee charged</span></div>${rows.map(([a, f], i) => `<button data-i="${i}" disabled><span>₹${a.toLocaleString('en-IN')}</span><span>₹${inr(f)}</span></button>`).join('')}</div>${say}<small>Demo data, from a batch of 54.</small>`;
+    const b = [...el.querySelectorAll('.rows button')], out = $('.out');
+    $('.go').onclick = async e => { e.target.disabled = true; let sum = 0; for (let i = 0; i < rows.length; i++) { await wait(130); const ok = rows[i][3]; b[i].className = ok ? 'ok' : 'bad'; b[i].disabled = false; tap(ok ? 0.35 : 1.6); if (!ok) { sum += rows[i][2]; out.innerHTML = `<b>₹${inr(sum)}</b> of GST at risk`; } } await wait(200); out.innerHTML = `<b>₹${inr(sum)}</b> of GST at risk. Tap a row for the sums.`; e.target.textContent = 'Checked'; };
+    el.querySelector('.rows').onclick = e => { const k = e.target.closest('button'); if (!k) return; const [a, f, , r = 2] = rows[k.dataset.i], fee = a * r / 100; out.innerHTML = `${r}% of ${a.toLocaleString('en-IN')} is ${inr(fee)}. Add 18% GST: <b>${inr(fee * 1.18)}</b>. Charged: <b>${inr(f)}</b>.`; tap(0.4); };
+  },
+  // eval/results.json: 1,955 chunks, ten candidates, at most five kept, and a citation checked by code
+  lecturelens(el, $) {
+    el.innerHTML = `<p class="q">“My app gets really laggy when I show a few hundred items in a list. What should I be using instead?”</p><canvas></canvas><p class="out" role="status">1,955 pieces of a course.</p>${go('Find the moment')}<small>Real question and answer from the repo. Dot positions are illustrative.</small>`;
+    const cv = $('canvas'), C = 65, N = 1955, s = 12, g = cv.getContext('2d'); cv.width = C * s; cv.height = Math.ceil(N / C) * s; const pick = [1204, 212, 1466, 731, 988, 95, 1710, 540, 1333, 402];
+    const draw = (keep, big = 0) => { g.clearRect(0, 0, cv.width, cv.height); for (let i = 0; i < N; i++) { const on = pick.indexOf(i), hot = on >= 0 && on < keep; g.fillStyle = hot ? '#2f5df0' : keep ? 'rgba(23,23,27,.16)' : 'rgba(23,23,27,.5)'; g.beginPath(); g.arc((i % C + 0.5) * s, (Math.floor(i / C) + 0.5) * s, hot ? 11 + (on === 0 ? big : 0) : 3.2, 0, 7); g.fill(); } }; draw(0);
+    $('.go').onclick = async e => { e.target.disabled = true; const o = $('.out'); draw(10); tap(0.5); o.textContent = '10 that might answer it.'; await wait(900); draw(5); tap(0.7); o.textContent = 'Re-read, and the best 5 kept.'; await wait(900); for (let i = 1; i <= 8; i++) { draw(1, i * 3); await wait(22); } tap(1.6); o.innerHTML = '<b>02:08 to 02:46</b><br>Module 2, List and data display components'; e.target.hidden = true; };
+  },
+  // packages/shared conditionalLogic.ts: one resolver, and a rule on a hidden field counts as false
+  formforge(el, $) {
+    let stars = 5, mail = false; el.innerHTML = `<p class="q">How was it? Try two stars.</p><div class="stars">${[1, 2, 3, 4, 5].map(i => `<button data-s="${i}" aria-label="${i} star${i > 1 ? 's' : ''}">★</button>`).join('')}</div><div class="fold" data-f="a"><div><label>What went wrong?</label><i>Long text</i><code>show if Rating less_than 3</code></div></div><div class="fold" data-f="b"><div><button class="tick" aria-pressed="false"><u></u>Can we email you?</button><code>show if Rating less_than 3</code></div></div><div class="fold" data-f="c"><div><label>Email</label><i>you@example.com</i><code>show if Can we email you equals true</code></div></div><p class="out" role="status"></p>`;
+    const paint = () => { const low = stars < 3, open = { a: low, b: low, c: low && mail }; el.querySelectorAll('.stars button').forEach(b => { b.classList.toggle('on', b.dataset.s <= stars); b.setAttribute('aria-pressed', +b.dataset.s === stars); }); el.querySelectorAll('.fold').forEach(f => { f.classList.toggle('open', open[f.dataset.f]); f.inert = !open[f.dataset.f]; }); $('.tick').setAttribute('aria-pressed', mail); $('.out').textContent = open.c ? 'Now give it five stars. The whole chain folds.' : low ? 'Two fields appeared. Tick the box for a third.' : mail ? 'Hidden fields can’t keep others open. The server checks this too.' : ''; };
+    el.onclick = e => { const s = e.target.closest('[data-s]'), t = e.target.closest('.tick'); if (s) stars = +s.dataset.s; else if (t) mail = !mail; else return; tap(0.6); paint(); }; paint();
+  },
+  // src/lib/citations.ts: the number in the answer carries the page it came from
+  commonplace(el, $) {
+    el.innerHTML = `<p class="q">What does William James say about breaking a new habit even once?</p><p class="ans">That one lapse is like letting fall a ball of string you were carefully winding up. <button class="cite" aria-label="Open citation 1">1</button></p><div class="book"><div class="leaf"><span>1</span></div></div><p class="out" role="status">Tap the citation.</p>`;
+    let busy = false; $('.cite').onclick = async () => { if (busy) return; busy = true; const l = $('.leaf'); for (let p = 1; p <= 9; p++) { l.innerHTML = `<span>${p}</span>`; if (!calm) l.animate([{ transform: 'rotateY(-70deg)' }, { transform: 'none' }], { duration: 90 + p * 9, easing: 'ease-out' }); if (p % 2) tap(0.25); await wait(90 + p * 9); } l.innerHTML = '<p>“<mark>Never suffer an exception to occur till the new habit is securely rooted</mark> in your life.”</p><span>9</span>'; tap(1.2); $('.out').innerHTML = '<b>Page 9.</b> Habit, William James, 1890.'; busy = false; };
+  },
+  // src/engine/formats/pipFlash.ts: a corner is worth the pips on the hexes it touches
+  hexathlon(el, $) {
+    const pip = n => 6 - Math.abs(7 - n), sets = [[8, 3, 11], [5, 9, 10], [6, 12, 2]], hex = (x, y) => [0, 1, 2, 3, 4, 5].map(i => `${(x + 27 * Math.sin(i * Math.PI / 3)).toFixed(1)},${(y - 27 * Math.cos(i * Math.PI / 3)).toFixed(1)}`).join(' '), at = [[26, 31], [74, 31], [50, 72.5]];
+    el.innerHTML = `<p class="q">Which corner touches the most pips?</p><div class="hexes">${sets.map((s, k) => `<button data-k="${k}" aria-label="Corner touching ${s.join(', ')}"><svg viewBox="0 0 100 103">${s.map((n, i) => { const [x, y] = at[i], c = n === 6 || n === 8; return `<polygon points="${hex(x, y)}"/><text x="${x}" y="${y + 2}"${c ? ' class="hot"' : ''}>${n}</text>${Array.from({ length: pip(n) }, (_, j) => `<circle cx="${x + (j - (pip(n) - 1) / 2) * 5.4}" cy="${y + 11}" r="1.9"${c ? ' class="hot"' : ''}/>`).join('')}`; }).join('')}<circle class="spot" cx="50" cy="45" r="6"/></svg><b></b></button>`).join('')}</div>${'<p class="out" role="status">The dots are pips: how often a number gets rolled.</p>'}`;
+    $('.hexes').onclick = e => { const b = e.target.closest('button'); if (!b) return; const win = b.dataset.k === '1'; el.querySelectorAll('.hexes button').forEach((x, i) => { x.querySelector('b').textContent = sets[i].reduce((a, n) => a + pip(n), 0); x.className = i === 1 ? 'win' : x === b ? 'miss' : ''; x.disabled = true; }); tap(win ? 1.8 : 0.6); $('.out').innerHTML = win ? '<b>Yes, 11.</b> No red numbers, still the best corner.' : '<b>It’s the middle one, 11.</b> The red number was bait.'; };
+  },
+  // teawind.js: reads the classes, writes inline styles, then deletes the classes
+  teawindcss(el, $) {
+    const all = [['chai-bg-orange-light', 'background-color:#fdba74'], ['chai-p-24', 'padding:24px'], ['chai-rounded-3xl', 'border-radius:24px'], ['chai-font-bold', 'font-weight:700'], ['chai-border-w-2 chai-border-dashed', 'border-width:2px;border-style:dashed']], on = new Set([0, 1]); let brewed = false;
+    el.innerHTML = `<p class="q">Pick some classes, then brew.</p><div class="chips">${all.map(([c], i) => `<button data-c="${i}">${c}</button>`).join('')}</div><pre></pre><div class="cup"><div>Masala chai</div></div>${go('brew()')}`;
+    const paint = () => { const p = [...on].sort(), cls = p.map(i => all[i][0]).join(' '), css = p.map(i => all[i][1]).join('; '); $('pre').textContent = brewed ? `<div style="${css}">` : `<div class="${cls}">`; $('pre').classList.toggle('hot', brewed); $('.cup div').style.cssText = brewed ? css : ''; el.querySelectorAll('[data-c]').forEach((b, i) => b.setAttribute('aria-pressed', on.has(i))); $('.go').textContent = brewed ? 'Start over' : 'brew()'; };
+    el.onclick = e => { const c = e.target.closest('[data-c]'); if (c) { const i = +c.dataset.c; on.has(i) ? on.delete(i) : on.add(i); brewed = false; tap(0.4); } else if (e.target.closest('.go')) { brewed = !brewed; tap(1.4); } else return; paint(); }; paint();
+  },
+  // booking.repository.ts: UPDATE ... WHERE id = ? AND isBooked = 0. Only one request can get a row back.
+  'stellar-tickets'(el, $) {
+    el.innerHTML = `<p class="q">Pick a seat. Someone else wants the same one.</p><div class="seats">${Array.from({ length: 60 }, (_, i) => `<button data-n="${i}" aria-label="Seat ${i + 1}"${[7, 8, 23, 24, 25, 41, 46].includes(i) ? ' disabled class="gone"' : ''}></button>`).join('')}</div><pre>UPDATE seats SET isBooked = 1\nWHERE id = ? AND isBooked = 0</pre><dl class="race"><div><dt>You</dt><dd></dd></div><div><dt>Them</dt><dd></dd></div></dl>`;
+    let busy = false; $('.seats').onclick = async e => { const b = e.target.closest('button'); if (!b || b.disabled || busy) return; busy = true; const d = el.querySelectorAll('.race dd'), won = Math.random() < 0.5, n = +b.dataset.n + 1, a = won ? 0 : 1; b.className = 'hot'; d[0].textContent = d[1].textContent = `Wants seat ${n}`; tap(0.4); await wait(650); d[a].innerHTML = '<b>1 row. Booked.</b>'; b.className = won ? 'mine' : 'gone'; tap(1.8); await wait(260); d[1 - a].textContent = '0 rows. Seat is already booked.'; b.disabled = true; busy = false; };
+  },
+};
+export const hasLive = n => n in LIVE;
+export function mount(root) { for (const el of root.querySelectorAll('[data-live]')) LIVE[el.dataset.live](el, s => el.querySelector(s)); }
