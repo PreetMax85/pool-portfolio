@@ -31,10 +31,10 @@ function names() {
   const X = x => v.w / 2 + x * v.ppm, Y = y => v.h / 2 + y * v.ppm, r = R * v.ppm, m = v.rim + 5, disc = (x, y, q) => [x - q, y - q, x + q, y + q], live = t.balls.filter(b => b.on), balls = live.map(b => disc(X(b.x), Y(b.y), r + 1));
   const over = (p, k) => Math.max(0, Math.min(p[2], k[2]) - Math.max(p[0], k[0])) * Math.max(0, Math.min(p[3], k[3]) - Math.max(p[1], k[1]));
   // A control never sits on a ball: it slides along until its spot is clear. Offsets ignore the slide, so this is stable mid-animation.
-  const controls = []; for (const [id, way] of [['cloth', 1], ['index', -1], ['sound', -1], ['say', -1]]) {
+  const ends = [...document.querySelectorAll('#end:not([hidden]) button')].map(e => { const q = e.getBoundingClientRect(); return [q.left - 4, q.top - 4, q.right + 4, q.bottom + 4]; }), controls = []; for (const [id, way] of [['cloth', 1], ['index', -1], ['sound', -1], ['say', -1]]) {
     const e = $(id); if (!e.textContent) continue; const k = document.createRange(); k.selectNodeContents(e); const w = k.getBoundingClientRect().width, right = getComputedStyle(e).textAlign === 'right'; let l = 0, q = 0; for (let o = e; o; o = o.offsetParent) { l += o.offsetLeft; q += o.offsetTop; }
     const x0 = right ? l + e.offsetWidth - 12 - w : l + (e.offsetWidth - w) / 2, mid = q + e.offsetHeight / 2; let best = null;
-    for (let n = 0; n < 13; n++) { const y = mid + way * n * 17, p = [x0 - 5, y - 12, x0 + w + 5, y + 12], hit = [...balls, ...controls, ...ink].reduce((a, k) => a + over(p, k), 0); if (!best || hit < best.hit) best = { hit, p, n }; if (!hit) break; }
+    for (let n = 0; n < 13; n++) { const y = mid + way * n * 17, p = [x0 - 5, y - 12, x0 + w + 5, y + 12], hit = [...balls, ...controls, ...ends, ...ink].reduce((a, k) => a + over(p, k), 0); if (!best || hit < best.hit) best = { hit, p, n }; if (!hit) break; }
     e.style.transform = best.n ? `translateY(${way * best.n * 17}px)` : ''; controls.push(best.p);
   } spots = controls;
   const taken = [...controls, ...balls, ...v.geo.pockets.map(p => disc(X(p.x), Y(p.y), p.r * v.ppm + 2))];
@@ -142,7 +142,7 @@ function light(e) { const x = v.w / 2 + e.x * v.ppm, y = v.h / 2 + e.y * v.ppm; 
 // Nothing left to pot, but the cue ball is still rolling: play the rest of the shot out at once, so the poster is complete.
 function finish() { if (phase !== 'roll') return; for (let n = 0; n < 60000 && t.moving(); n++) { t.step(); track(game, t); } for (const e of t.events) { mark(game, e); if (e.t === 'pot' && !e.b.n) scratch = true; } t.events.length = 0; rest(); }
 function rest() {
-  phase = 'idle'; roll(0); if (scratch) { t.spotCue(0, t.geo.hy * 0.3); if (!page) say('Scratch. ' + FACTS[fact++ % FACTS.length]); setTimeout(() => { if (phase === 'idle' && !drag) say(); }, 4200); } else say(); names(); poke(1800);
+  phase = 'idle'; roll(0); if (scratch) { t.spotCue(0, t.geo.hy * 0.3); if (!page && t.targets.length) say('Scratch. ' + FACTS[fact++ % FACTS.length]); setTimeout(() => { if (phase === 'idle' && !drag) say(); }, 4200); } else say(); names(); poke(1800);
 }
 
 /* ---------- pages: the potted ball floods the screen with its colour ---------- */
