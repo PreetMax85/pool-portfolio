@@ -1,6 +1,6 @@
 import { Table, R, TICK, trace, assist, turnBalls } from './physics.js';
 import { geometry, scatter } from './layout.js'; import { paintTable, drawTable, C } from './draw.js'; import { MOODS, byHour, after } from './mood.js'; import { newGame, begin, track, mark, turn, tally, paintPoster } from './poster.js'; import { PAINT } from './balls.js';
-import { me, sections } from './content.js'; import { hasLive, mount } from './live.js'; import { play, wake, sound, roll } from './audio.js'; import { WebHaptics } from '../vendor/haptics.js';
+import { me, sections } from './content.js'; import { hasLive, mount } from './live.js'; import { object, fly } from './objects.js'; import { play, wake, sound, roll } from './audio.js'; import { WebHaptics } from '../vendor/haptics.js';
 
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -8,7 +8,7 @@ const byBall = n => sections.find(s => s.n === n), byId = id => sections.find(s 
 let haptics = null; try { haptics = new WebHaptics(); } catch { /* no vibration here */ }
 const buzz = ms => { try { Promise.resolve(haptics?.trigger(ms)).catch(() => {}); } catch { /* optional */ } };
 
-let v = null, t = null, phase = 'idle', aim = null, drag = null, fx = [], queue = [], touched = false, awake = 0, demo = 0, scratch = false, keys = 0, page = null, moved = 0, game = null, seen = false, letters = [], fact = 0, beat = 0;
+let v = null, t = null, phase = 'idle', aim = null, drag = null, fx = [], queue = [], touched = false, awake = 0, demo = 0, scratch = false, keys = 0, page = null, moved = 0, game = null, seen = false, letters = [], fact = 0, beat = 0, land = null;
 const side = x => x / v.geo.hx, NOTE = { 1: 0.75, 2: 0.8909, 3: 1, 5: 1.1225, 8: 1.4983 };   // each section has its own soft note
 const poke = (ms = 700) => { awake = Math.max(awake, performance.now() + ms); };
 
@@ -116,7 +116,7 @@ function look(now, hint) {                                  // what the aiming o
 }
 function pot(e) {
   play('pot', 1, side(e.x)); buzz(e.b.n ? [30, 40, 30] : 12); fx.push({ x: e.x, y: e.y, r: 0.16, k: 0, c: PAINT[e.b.n] }); if (!e.b.n) { scratch = true; return; }
-  queue.push({ s: byBall(e.b.n), at: [v.w / 2 + e.x * v.ppm, v.h / 2 + e.y * v.ppm] }); if (queue.length === 1 && !page) setTimeout(next, calm ? 0 : 420);
+  queue.push({ s: byBall(e.b.n), at: [v.w / 2 + e.x * v.ppm, v.h / 2 + e.y * v.ppm], ball: true }); if (queue.length === 1 && !page) setTimeout(next, calm ? 0 : 420);
 }
 const FACTS = ['Cue chalk has no chalk in it.', 'Old celluloid balls could explode.', 'Cloth is green to look like grass.', 'The tip touches for 1/1000 of a second.'];
 // The name gives way under a passing ball: letters go light, then recover. Nothing moves.
@@ -127,22 +127,29 @@ function rest() {
 }
 
 /* ---------- pages: the potted ball floods the screen with its colour ---------- */
-const next = () => { const q = queue.shift(); if (q) open(q.s, q.at); };
+const next = () => { const q = queue.shift(); if (q) open(q.s, q.at, !calm, q.ball); };
 const link = ([a, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(a)}</a>`;
 const body = b => `${b.role ? `<p class="when">${esc(b.role)}. ${esc(b.when || '')}</p>` : ''}<ul>${b.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>${b.stack.length ? `<p class="stack">${b.stack.map(esc).join(', ')}</p>` : ''}${b.links.length ? `<p class="links">${b.links.map(link).join('')}</p>` : ''}`;
+const some = (n, one, many) => `${n} ${n === 1 ? one : many}`, subject = () => { const q = tally(game); return touched && q.n ? '?subject=' + encodeURIComponent(`Your table: ${some(q.n, 'shot', 'shots')}, ${some(q.miss, 'miss', 'misses')}`) : ''; };   // only for someone who has played
 function html(s) {
   if (s.poster) { const q = tally(game), top = self === self.top, files = !!(navigator.canShare && top); return `<h2 id="pt" tabindex="-1">Your game</h2><p class="intro">Drawn the way a coach would. Numbers are where you shot from. Dots are cushions.</p><img id="sheet" alt="Poster of your game: ${q.n} shots, ${q.miss} without a pot, ${q.rails} cushions."><p class="links">${files ? '<button data-share>Share</button>' : ''}${top ? '<a data-save download="my-game.png">Save</a>' : ''}<button data-rack>Rack again</button></p><p class="tip">${top ? '' : 'Press and hold the poster, or right-click it, to save.'}</p>`; }
   if (s.index) return `<h2 id="pt" tabindex="-1" class="small">Everything on the table</h2><nav class="big">${sections.map(q => `<a href="#${q.id}" style="--c:${PAINT[q.n]}"><i></i>${esc(q.name)}</a>`).join('')}</nav><p class="links">${me.links.map(link).join('')}</p>`;
+  if (s.fold) return `<h2 id="pt" tabindex="-1" class="small">${esc(s.title)}</h2><div class="things">${s.items.map((b, i) => `<h3><button data-open="${i}" aria-expanded="false" aria-controls="made${i}">${object(b.name)}<b>${esc(b.name)}</b><span>${esc(b.line)}</span></button></h3><section id="made${i}" aria-label="${esc(b.name)}" hidden>${hasLive(b.name) ? `<figure data-live="${esc(b.name)}"></figure>` : ''}<details${innerWidth > 760 ? ' open' : ''}><summary>How it works</summary>${body(b)}</details></section>`).join('')}</div>`;
   return `<h2 id="pt" tabindex="-1">${esc(s.title)}</h2>${s.intro ? `<p class="intro">${esc(s.intro)}</p>` : ''}
-    ${s.contact ? `<p class="mail"><a href="mailto:${esc(me.email)}">${esc(me.email)}</a></p><p class="links"><button data-copy>Copy email</button>${me.links.map(link).join('')}</p>` : ''}
+    ${s.contact ? `<p class="mail"><a href="mailto:${esc(me.email)}${subject()}">${esc(me.email)}</a></p><p class="links"><button data-copy>Copy email</button>${me.links.map(link).join('')}</p>` : ''}
     ${s.groups ? `<dl>${s.groups.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${b.split(/, (?![^(]*\))/).map(x => `<span>${esc(x)}</span>`).join('')}</dd></div>`).join('')}</dl>` : ''}
-    ${s.items ? s.items.map((b, i) => s.fold ? `<details${i ? '' : ' open'}><summary><h3>${esc(b.name)}</h3><p>${esc(b.line)}</p></summary><div>${hasLive(b.name) ? `<figure data-live="${esc(b.name)}"></figure>` : ''}<div>${body(b)}</div></div></details>` : `<article><div><h3>${esc(b.name)}</h3><p>${esc(b.line)}</p></div><div>${body(b)}</div></article>`).join('') : ''}`;
+    ${s.items ? s.items.map(b => `<article><div>${object(b.name)}<h3>${esc(b.name)}</h3><p>${esc(b.line)}</p></div><div>${body(b)}</div></article>`).join('') : ''}`;
 }
 const GAME = { poster: true, id: 'game', n: 'game' }, INDEX = { index: true, id: 'index', n: 0 };
-function open(s, at = [v.w / 2, v.h / 2], animate = !calm) {
-  const p = $('page'), was = page; page = { s, at }; p.dataset.n = s.n; $('page-in').innerHTML = html(s); mount($('page-in')); if (s.poster) poster(); $('back').textContent = queue.length ? `Next: ${queue[0].s.name}` : finale() ? 'See your game' : 'Back to the table'; p.hidden = false; p.scrollTop = 0; $('home').inert = true;
+function open(s, at = [v.w / 2, v.h / 2], animate = !calm, ball = false) {
+  land?.(); const p = $('page'), was = page; page = { s, at }; p.dataset.n = s.n; $('page-in').innerHTML = html(s); mount($('page-in')); if (s.poster) poster(); $('back').textContent = queue.length ? `Next: ${queue[0].s.name}` : finale() ? 'See your game' : 'Back to the table'; p.hidden = false; p.scrollTop = 0; $('home').inert = true;
   const r = Math.hypot(Math.max(at[0], v.w - at[0]), Math.max(at[1], v.h - at[1])), done = () => { if (page?.s === s) page.full = true; }; $('pt').focus({ preventScroll: true }); hash('#' + s.id); if (!was) names();
-  if (animate) { p.animate([{ clipPath: `circle(${R * v.ppm}px at ${at[0]}px ${at[1]}px)` }, { clipPath: `circle(${r + 10}px at ${at[0]}px ${at[1]}px)` }], { duration: 620, easing: 'cubic-bezier(.7,0,.2,1)' }).onfinish = done; play('flood', 1); if (s.n) play('note', NOTE[s.n]); } else done();
+  if (animate) { p.animate([{ clipPath: `circle(${R * v.ppm}px at ${at[0]}px ${at[1]}px)` }, { clipPath: `circle(${r + 10}px at ${at[0]}px ${at[1]}px)` }], { duration: 620, easing: 'cubic-bezier(.7,0,.2,1)' }).onfinish = done; play('flood', 1); if (s.n) play('note', NOTE[s.n]); const slot = ball && document.querySelector('.things .thing'); if (slot) land = fly($('fly'), { x: at[0], y: at[1], r: R * v.ppm }, slot); } else done();
+}
+// One project open at a time, under its own row. The page moves only as far as it must to show the panel.
+function unfold(b) {
+  const on = b.getAttribute('aria-expanded') !== 'true', top = b.getBoundingClientRect().top; for (const e of document.querySelectorAll('[data-open]')) { const me = on && e === b; e.setAttribute('aria-expanded', me); $(e.getAttribute('aria-controls')).hidden = !me; }
+  const p = $('page'); p.scrollTop += b.getBoundingClientRect().top - top; if (!on) return; const q = $(b.getAttribute('aria-controls')).getBoundingClientRect(), by = Math.min(q.bottom - v.h + 20, q.top - 84); if (by > 0) p.scrollBy({ top: by, behavior: calm ? 'auto' : 'smooth' });
 }
 const finale = () => !seen && t.targets.length === 0;
 function poster() {
@@ -153,7 +160,7 @@ async function share(b) {
   try { const blob = await new Promise(r => page.cv.toBlob(r)), files = [new File([blob], 'my-game.png', { type: 'image/png' })]; await navigator.share(navigator.canShare({ files }) ? { files, text: `${text} ${url}` } : { text, url }); } catch (e) { if (e.name !== 'AbortError') b.textContent = 'Press and hold the poster to save'; }
 }
 function close(force) {
-  if (!page) return; if (queue.length && !force) { next(); return; } if (finale() && !force && phase === 'idle') { open(GAME); return; } const p = $('page'), at = page.at, r = Math.hypot(v.w, v.h); queue = []; page = null; play('flood', 0.6); hash(''); $('home').inert = false; poke(1500); say(); names();
+  if (!page) return; land?.(); if (queue.length && !force) { next(); return; } if (finale() && !force && phase === 'idle') { open(GAME); return; } const p = $('page'), at = page.at, r = Math.hypot(v.w, v.h); queue = []; page = null; play('flood', 0.6); hash(''); $('home').inert = false; poke(1500); say(); names();
   const end = () => { if (!page) { p.hidden = true; stage.focus({ preventScroll: true }); } }; if (calm) return end();
   p.animate([{ clipPath: `circle(${r}px at ${at[0]}px ${at[1]}px)` }, { clipPath: `circle(0px at ${at[0]}px ${at[1]}px)` }], { duration: 420, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' }).onfinish = e => { end(); e.target.cancel(); };
 }
@@ -164,7 +171,7 @@ $('back').addEventListener('click', () => close()); $('x').addEventListener('cli
 $('index').addEventListener('click', e => { e.preventDefault(); wake(); if (drag) cancel(); const r = e.currentTarget.getBoundingClientRect(); open(INDEX, [r.left + r.width / 2, r.top + r.height / 2]); });
 $('page-in').addEventListener('click', async e => {
   const a = e.target.closest('.big a'), c = e.target.closest('[data-copy]'); if (a) { e.preventDefault(); const r = a.querySelector('i').getBoundingClientRect(); open(byId(a.hash.slice(1)), [r.left + r.width / 2, r.top + r.height / 2]); }
-  if (e.target.closest('[data-rack]')) { close(true); rack(); } const sh = e.target.closest('[data-share]'); if (sh) share(sh);
+  const o = e.target.closest('[data-open]'); if (o) unfold(o); if (e.target.closest('[data-rack]')) { close(true); rack(); } const sh = e.target.closest('[data-share]'); if (sh) share(sh);
   if (c) { try { await navigator.clipboard.writeText(me.email); c.textContent = 'Copied'; } catch { c.textContent = 'Press and hold the address to copy'; } }
 });
 $('again').addEventListener('click', rack); $('game').addEventListener('click', () => open(GAME)); addEventListener('keydown', e => { if (e.key === 'Escape' && page) close(true); });
