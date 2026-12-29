@@ -158,10 +158,10 @@ function html(s) {
   if (s.index) return `<h2 id="pt" tabindex="-1" class="small">Everything on the table</h2><nav class="big">${sections.map(q => `<a href="#${q.id}" style="--c:${PAINT[q.n]}"><i></i>${esc(q.name)}</a>`).join('')}</nav><p class="links">${me.links.map(link).join('')}</p>`;
   if (s.fold) return `<h2 id="pt" tabindex="-1" class="small">${esc(s.title)}</h2><div class="things">${s.items.map((b, i) => `<h3><button data-open="${i}" aria-expanded="false" aria-controls="made${i}">${object(b.name)}<b>${esc(b.name)}</b>${b.kind === 'Hackathon winner' ? `<small>${esc(b.kind)}</small>` : ''}<span>${esc(b.line)}</span></button></h3><section id="made${i}" aria-label="${esc(b.name)}" hidden>${asks(b, i)}${hasLive(b.name) ? `<figure data-live="${esc(b.name)}"></figure>` : ''}<details><summary>How it works</summary>${body(b)}</details></section>`).join('')}</div>`;
   const small = s.items ? ' class="small"' : '', head = `<h2 id="pt" tabindex="-1"${small}>${esc(s.title)}</h2>`, [me1, me2] = me.email.split('@');
-  return `${s.groups ? `<div class="hero">${become(s.n)}${head}</div>` : head}${s.intro ? `<p class="intro">${esc(s.intro)}</p>` : ''}
+  return `${s.groups ? `<div class="hero">${become(s.n)}${head}</div>` : head}${s.intro && !s.items ? `<p class="intro">${esc(s.intro)}</p>` : ''}
     ${s.contact ? `<p class="mail"><a href="mailto:${esc(me.email)}${subject()}" aria-label="${esc(me.email)}">${esc(me1)}<i><u>@</u>${become(s.n)}</i>${esc(me2)}</a></p><p class="links"><button data-copy>Copy email</button>${me.links.map(link).join('')}</p>` : ''}
     ${s.groups ? `<dl>${s.groups.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${b.split(/, (?![^(]*\))/).map(x => `<span>${esc(x)}${usedBy(x)}</span>`).join('')}</dd></div>`).join('')}</dl>` : ''}
-    ${s.items ? s.items.map(b => `<article><div>${object(b.name)}<h3>${esc(b.name)}</h3><p>${esc(b.line)}</p></div><div>${body(b)}</div></article>`).join('') : ''}`;
+    ${s.items ? s.items.map((b, i) => `<article><div>${object(b.name)}<h3>${esc(b.name)}</h3><p>${esc(b.line)}</p></div><div>${body(b)}</div></article>${s.intro && !i ? `<p class="intro bio">${esc(s.intro)}</p>` : ''}`).join('') : ''}`;
 }
 const GAME = { poster: true, id: 'game', n: 'game' }, INDEX = { index: true, id: 'index', n: 0 };
 // `read` marks a visit that began at the Index: its sections lead on to each other and never to the table.
