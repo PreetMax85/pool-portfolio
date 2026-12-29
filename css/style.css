@@ -72,15 +72,22 @@ dl div{border-top:2px solid var(--fg);padding:26px 0;display:grid;grid-template-
 .things h3 button{display:grid;justify-items:start;align-content:start;width:100%;padding:0;text-align:left;border-radius:12px}.thing{display:block;width:min(100%,19vh,164px);aspect-ratio:1;overflow:visible;transition:transform .2s}.things b{white-space:nowrap;font-size:min(22px,5.5vw);font-weight:800;letter-spacing:-.025em;line-height:1.1;margin:12px 0 5px}
 .things h3:first-child .thing{width:min(100%,50vh,430px)}.things h3:first-child b{font-size:clamp(34px,3.6vw,52px);letter-spacing:-.04em;line-height:1;margin:18px 0 8px}.things h3:first-child span{font-size:20px;max-width:19em}
 .things button:hover b,.things [aria-expanded=true] b{text-decoration:underline;text-decoration-thickness:.12em;text-underline-offset:.16em}.things button:active .thing{transform:scale(.96)}
-.things section{grid-column:1/-1;border-top:2px solid var(--fg);padding:22px 0 14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px 44px;align-items:start}
+.things section{grid-column:1/-1;border-top:2px solid var(--fg);padding:22px 0 14px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:20px 44px;align-items:start}.things figure{grid-column:2;grid-row:1/3}
 summary{cursor:pointer;font-weight:800;font-size:20px;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"+";font-size:26px;line-height:1;font-weight:500}details[open] summary::after{content:"–"}details ul{margin-top:6px}
 @media(max-width:1000px){.things{grid-template-columns:repeat(3,minmax(0,1fr))}#page .things h3:first-child{grid-column:1/-1;grid-row:auto}.things h3:first-child button{grid-template-columns:auto minmax(0,1fr);column-gap:20px}.things h3:first-child .thing{width:min(42vw,34vh,220px);grid-row:1/3}.things h3:first-child b{align-self:end;margin-top:0}.things h3:first-child span{align-self:start}}
-@media(max-width:760px){.things section{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.things section{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.things figure{grid-area:auto}}
 @media(max-width:600px){.things{grid-template-columns:repeat(2,minmax(0,1fr))}.thing{width:min(100%,112px)}.things h3:first-child span{font-size:18px}}
 @media(prefers-reduced-motion:reduce){.thing{transition:none}}
 #name p{max-width:15.5em}article .thing{width:112px;margin:0 0 16px -2px}
 .things small{font-size:15px;line-height:1.25;font-weight:700;margin-bottom:4px}
-/* Short phones: the line under the name sits in the gap between the Contact and Skills balls. */
-@media(max-width:500px){#name{top:calc(var(--rimy) + clamp(14px,8vh - 32px,52px))}body[data-tall=true] #name h1{font-size:min(23vw,12vh)}}@media(max-width:500px) and (max-height:655px){#name p{font-size:15px;margin-top:20px}}
+/* Phones: the line under the name sits in the gap between the Contact ball (24% down) and the Skills ball (40% down). --h is the real height, address bar excluded. */
+@media(max-width:500px){#name{top:calc(var(--rimy) + clamp(14px,var(--h)*.08 - 32px,52px))}body[data-tall=true] #name h1{font-size:min(23vw,var(--h)*.12)}body[data-tall=true] #name p{position:fixed;top:calc(var(--h)*.24 + 33px);margin:0}}@media(max-width:500px) and (max-height:680px){#name p{font-size:16px}}@media(max-width:500px) and (max-height:655px){#name p{font-size:15px}}
 /* With a panel open on a wide screen, the seven objects line up above it. */
 @media(min-width:1001px){.things.shelf{grid-template-columns:repeat(7,minmax(0,1fr));gap:20px 16px}#page .things.shelf h3:first-child{grid-column:auto;grid-row:auto}.things.shelf h3 button{justify-items:center;text-align:center}.things.shelf h3 .thing{width:min(100%,11vh,92px)!important}.things.shelf h3 b{font-size:17px!important;letter-spacing:-.02em!important;margin:8px 0 0!important}.things.shelf h3 :is(span,small){display:none}}
+/* Each panel opens with its question. Answering swaps the weights: the question goes light, the answer lands heavy. */
+.qa{--q:clamp(28px,min(8.2vw,3.6vw + 8vh),46px);display:flex;flex-direction:column;align-items:flex-start}.qa>*{max-width:100%}.who{font-size:17px;line-height:1.35;margin-bottom:10px}#page .ask,.first{font-size:var(--q);line-height:1;letter-spacing:-.04em;margin:0}#page .ask{font-weight:800;transition:font-weight .62s ease-out}#page .told .ask{font-weight:420}.ask span,.first span{display:block;white-space:nowrap}
+.tell{margin-top:16px;min-height:48px;padding:0 24px;border-radius:99px;background:var(--fg);color:var(--bg);font-weight:800}
+.a{display:grid;grid-template-rows:0fr;visibility:hidden;opacity:0;transition:grid-template-rows .5s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility 0s .5s}.a>div{overflow:hidden}.told .a{grid-template-rows:1fr;visibility:visible;opacity:1;transition-delay:0s,.06s,0s}
+.first{font-weight:420;padding:.45em 0 .16em;transition:font-weight .62s ease-out}.told .first{font-weight:800}.rest{font-size:clamp(19px,calc(var(--q)*.52),24px);line-height:1.2;letter-spacing:-.02em;font-weight:700;max-width:26em;padding-bottom:.2em}
+@media(max-width:1000px){.who span{display:none}}@media(prefers-reduced-motion:reduce){#page .ask,.a,.first{transition:none!important}}
+@media(max-height:480px){.qa{--q:26px}}

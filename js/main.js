@@ -18,7 +18,7 @@ function layout() {
   if (v && v.w === w && v.h === h) return; const turned = t && t.geo.tall !== geo.tall; v = { w, h, d: Math.min(3, devicePixelRatio || 1), ppm, geo, rim };
   if (!t || (turned && !touched)) { t = new Table(geo, scatter(geo)); game = newGame(geo); }
   else if (turned) { turn(game, geo); for (const b of t.balls) [b.x, b.y] = [b.y / t.geo.hy * t.geo.hx, b.x / t.geo.hx * t.geo.hy]; t.resize(geo); } else t.resize(geo);
-  document.body.style.setProperty('--rim', (w / 2 - geo.hx * ppm) + 'px'); document.body.style.setProperty('--rimy', (h / 2 - geo.hy * ppm) + 'px'); document.body.dataset.tall = geo.tall;
+  document.body.style.setProperty('--h', h + 'px'); document.body.style.setProperty('--rim', (w / 2 - geo.hx * ppm) + 'px'); document.body.style.setProperty('--rimy', (h / 2 - geo.hy * ppm) + 'px'); document.body.dataset.tall = geo.tall;
   paintTable($('table'), v); letters = [...document.querySelectorAll('h1 span')].map(e => ({ e, r: e.getBoundingClientRect() })); readInk(); if (drag) cancel(); names(); poke(1500);
 }
 function rack() { t = new Table(v.geo, scatter(v.geo)); game = newGame(v.geo); seen = false; phase = 'idle'; queue = []; fx = []; touched = false; demo = performance.now() + 500; say(); names(); poke(); }
@@ -150,10 +150,11 @@ const next = () => { const q = queue.shift(); if (q) open(q.s, q.at, !calm, fals
 const link = ([a, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(a)}</a>`;
 const body = b => `${b.role ? `<p class="when">${esc(b.role)}. ${esc(b.when || '')}</p>` : ''}<ul>${b.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>${b.stack.length ? `<p class="stack">${b.stack.map(esc).join(', ')}</p>` : ''}${b.links.length ? `<p class="links">${b.links.map(link).join('')}</p>` : ''}`;
 const some = (n, one, many) => `${n} ${n === 1 ? one : many}`, subject = () => { const q = tally(game); return touched && q.n ? '?subject=' + encodeURIComponent(`Your table: ${some(q.n, 'shot', 'shots')}, ${some(q.miss, 'miss', 'misses')}`) : ''; };   // only for someone who has played
+const asks = (b, i) => { const [first, ...rest] = b.answer.split(/(?<=\.) /); return `<div class="qa"><p class="who"><b>${esc(b.name)}</b> <span>${esc(b.line)}</span></p><h4 class="ask" id="q${i}">${esc(b.question)}</h4><button class="tell" aria-expanded="false" aria-controls="a${i}" aria-describedby="q${i}">Answer</button><div class="a" id="a${i}"><div><p class="first">${esc(first)}</p>${rest.length ? `<p class="rest">${esc(rest.join(' '))}</p>` : ''}</div></div></div>`; };
 function html(s) {
   if (s.poster) { const q = tally(game), top = self === self.top, files = !!(navigator.canShare && top); return `<h2 id="pt" tabindex="-1">Your game</h2><p class="intro">Drawn the way a coach would. Numbers are where you shot from. Dots are cushions.</p><img id="sheet" alt="Poster of your game: ${q.n} shots, ${q.miss} without a pot, ${q.rails} cushions."><p class="links">${files ? '<button data-share>Share</button>' : ''}${top ? '<a data-save download="my-game.png">Save</a>' : ''}<button data-rack>Rack again</button></p><p class="tip">${top ? '' : 'Press and hold the poster, or right-click it, to save.'}</p>`; }
   if (s.index) return `<h2 id="pt" tabindex="-1" class="small">Everything on the table</h2><nav class="big">${sections.map(q => `<a href="#${q.id}" style="--c:${PAINT[q.n]}"><i></i>${esc(q.name)}</a>`).join('')}</nav><p class="links">${me.links.map(link).join('')}</p>`;
-  if (s.fold) return `<h2 id="pt" tabindex="-1" class="small">${esc(s.title)}</h2><div class="things">${s.items.map((b, i) => `<h3><button data-open="${i}" aria-expanded="false" aria-controls="made${i}">${object(b.name)}<b>${esc(b.name)}</b>${b.kind === 'Hackathon winner' ? `<small>${esc(b.kind)}</small>` : ''}<span>${esc(b.line)}</span></button></h3><section id="made${i}" aria-label="${esc(b.name)}" hidden>${hasLive(b.name) ? `<figure data-live="${esc(b.name)}"></figure>` : ''}<details${innerWidth > 760 ? ' open' : ''}><summary>How it works</summary>${body(b)}</details></section>`).join('')}</div>`;
+  if (s.fold) return `<h2 id="pt" tabindex="-1" class="small">${esc(s.title)}</h2><div class="things">${s.items.map((b, i) => `<h3><button data-open="${i}" aria-expanded="false" aria-controls="made${i}">${object(b.name)}<b>${esc(b.name)}</b>${b.kind === 'Hackathon winner' ? `<small>${esc(b.kind)}</small>` : ''}<span>${esc(b.line)}</span></button></h3><section id="made${i}" aria-label="${esc(b.name)}" hidden>${asks(b, i)}${hasLive(b.name) ? `<figure data-live="${esc(b.name)}"></figure>` : ''}<details><summary>How it works</summary>${body(b)}</details></section>`).join('')}</div>`;
   return `<h2 id="pt" tabindex="-1">${esc(s.title)}</h2>${s.intro ? `<p class="intro">${esc(s.intro)}</p>` : ''}
     ${s.contact ? `<p class="mail"><a href="mailto:${esc(me.email)}${subject()}">${esc(me.email)}</a></p><p class="links"><button data-copy>Copy email</button>${me.links.map(link).join('')}</p>` : ''}
     ${s.groups ? `<dl>${s.groups.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${b.split(/, (?![^(]*\))/).map(x => `<span>${esc(x)}</span>`).join('')}</dd></div>`).join('')}</dl>` : ''}
@@ -176,6 +177,17 @@ function unfold(b) {
   // Scroll only as far as it must: the object stays in view with its panel, and no words stop under the ×.
   const x = $('x').getBoundingClientRect(), words = [...box.querySelectorAll('h3 :is(b,small,span),section:not([hidden]) :is(.who,.ask)')].map(e => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()]; }).flat(), hid = n => words.some(q => q.right > x.left - 4 && q.left < x.right && q.bottom - n > x.top - 4 && q.top - n < x.bottom + 4);
   const end = $(b.getAttribute('aria-controls')).getBoundingClientRect().bottom, most = Math.min(end - v.h + 20, b.getBoundingClientRect().top - 12), at = p.scrollTop; let by = Math.max(-at, Math.min(most, p.scrollHeight - p.clientHeight - at)); for (let n = 0; n < 160 && hid(by) && by - 2 > -at; n++) by -= 2; if (Math.abs(by) > 1 && (by > 0 || most < 0 || hid(0))) p.scrollBy({ top: by, behavior: calm ? 'auto' : 'smooth' });
+}
+// The question goes light and the answer arrives heavy. Lines break where the heavy weight breaks them and stay there, so no word jumps.
+function hold(e) {
+  const text = e.textContent.trim(); e.style.cssText = 'transition:none;font-weight:800'; e.textContent = text; const n = e.firstChild, lines = []; let top = null;
+  for (const m of text.matchAll(/\S+/g)) { const k = document.createRange(); k.setStart(n, m.index); k.setEnd(n, m.index + m[0].length); const y = k.getClientRects()[0].top; if (top === null || Math.abs(y - top) > 4) { lines.push([]); top = y; } lines.at(-1).push(m[0]); }
+  e.innerHTML = lines.map(l => `<span>${esc(l.join(' '))} </span>`).join(''); e.dataset.held = innerWidth; e.style.fontWeight = ''; e.offsetWidth; e.style.cssText = '';
+}
+const loosen = () => { for (const e of document.querySelectorAll('[data-held]')) if (+e.dataset.held !== innerWidth) { e.textContent = e.textContent.trim(); delete e.dataset.held; } };
+function tell(b) {
+  const q = b.closest('.qa'), on = !q.classList.contains('told'), h = q.querySelector('.ask'), a = q.querySelector('.a'); hold(h); hold(a.querySelector('.first')); q.offsetWidth; q.classList.toggle('told', on); b.setAttribute('aria-expanded', on); b.textContent = on ? 'Hide answer' : 'Answer'; if (!on) return;
+  const k = b.getBoundingClientRect(), over = k.bottom + a.firstElementChild.scrollHeight + 24 - v.h; if (over > 0) $('page').scrollBy({ top: Math.min(over, h.getBoundingClientRect().top - 84), behavior: calm ? 'auto' : 'smooth' });
 }
 const finale = () => !seen && t.targets.length === 0;
 function poster() {
@@ -205,7 +217,7 @@ $('back').addEventListener('click', e => { const on = onward(); if (on) open(on,
 $('index').addEventListener('click', e => { e.preventDefault(); wake(); if (drag) cancel(); open(INDEX, middle(e.currentTarget)); });
 $('page-in').addEventListener('click', async e => {
   const a = e.target.closest('.big a'), c = e.target.closest('[data-copy]'); if (a) { e.preventDefault(); open(byId(a.hash.slice(1)), middle(a.querySelector('i')), !calm, true); }
-  const o = e.target.closest('[data-open]'); if (o) unfold(o); if (e.target.closest('[data-rack]')) { close(true); rack(); } const sh = e.target.closest('[data-share]'); if (sh) share(sh);
+  const o = e.target.closest('[data-open]'); if (o) unfold(o); const tl = e.target.closest('.tell'); if (tl) tell(tl); if (e.target.closest('[data-rack]')) { close(true); rack(); } const sh = e.target.closest('[data-share]'); if (sh) share(sh);
   if (c) { try { await navigator.clipboard.writeText(me.email); c.textContent = 'Copied'; } catch { c.textContent = 'Press and hold the address to copy'; } }
 });
 $('again').addEventListener('click', rack); $('game').addEventListener('click', () => open(GAME)); addEventListener('keydown', e => { if (e.key === 'Escape' && page) close(true); });
@@ -222,5 +234,5 @@ function split() { const h = document.querySelector('h1'), size = parseFloat(get
 
 $('names').innerHTML = sections.map(s => `<span data-n="${s.n}">${esc(s.name)}</span>`).join('');
 try { await Promise.race([document.fonts.load('800 40px "Schibsted Grotesk"'), new Promise(r => setTimeout(r, 1200))]); } catch { /* fallback font */ }
-layout(); split(); v.w = 0; layout(); demo = performance.now() + 700; say(); addEventListener('resize', layout); document.addEventListener('visibilitychange', () => roll(0)); addEventListener('hashchange', () => route(!calm)); route(false); requestAnimationFrame(frame); document.body.classList.add('ready');
+layout(); split(); v.w = 0; layout(); demo = performance.now() + 700; say(); addEventListener('resize', () => { layout(); loosen(); }); document.addEventListener('visibilitychange', () => roll(0)); addEventListener('hashchange', () => route(!calm)); route(false); requestAnimationFrame(frame); document.body.classList.add('ready');
 window.pool = { names, get s() { return { game, mood, phase, page: page?.s.id, aim, touched, left: t.targets.map(b => b.n), t, v }; }, strike };
