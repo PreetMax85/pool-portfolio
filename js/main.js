@@ -1,6 +1,6 @@
 import { Table, R, TICK, trace, assist, turnBalls } from './physics.js';
 import { geometry, scatter } from './layout.js'; import { paintTable, drawTable, C } from './draw.js'; import { MOODS, byHour, after } from './mood.js'; import { newGame, begin, track, mark, turn, tally, paintPoster } from './poster.js'; import { PAINT } from './balls.js';
-import { me, sections } from './content.js'; import { hasLive, mount } from './live.js'; import { play, wake, sound, roll } from './audio.js'; import { WebHaptics } from '../vendor/haptics.js';
+import { me, sections } from './content.js'; import { hasLive, mount } from './live.js'; import { play, wake, sound, roll } from './audio.js'; import { decode } from './post.js'; import { POST, mountPost } from './postgame.js'; import { WebHaptics } from '../vendor/haptics.js';
 
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -8,7 +8,7 @@ const byBall = n => sections.find(s => s.n === n), byId = id => sections.find(s 
 let haptics = null; try { haptics = new WebHaptics(); } catch { /* no vibration here */ }
 const buzz = ms => { try { Promise.resolve(haptics?.trigger(ms)).catch(() => {}); } catch { /* optional */ } };
 
-let v = null, t = null, phase = 'idle', aim = null, drag = null, fx = [], queue = [], touched = false, awake = 0, demo = 0, scratch = false, keys = 0, page = null, moved = 0, game = null, seen = false, letters = [], fact = 0, beat = 0;
+let v = null, t = null, phase = 'idle', aim = null, drag = null, fx = [], queue = [], touched = false, awake = 0, demo = 0, scratch = false, keys = 0, page = null, moved = 0, game = null, seen = false, letters = [], fact = 0, beat = 0, post = null;
 const side = x => x / v.geo.hx, NOTE = { 1: 0.75, 2: 0.8909, 3: 1, 5: 1.1225, 8: 1.4983 };   // each section has its own soft note
 const poke = (ms = 700) => { awake = Math.max(awake, performance.now() + ms); };
 
@@ -134,15 +134,19 @@ function html(s) {
   if (s.poster) { const q = tally(game), top = self === self.top, files = !!(navigator.canShare && top); return `<h2 id="pt" tabindex="-1">Your game</h2><p class="intro">Drawn the way a coach would. Numbers are where you shot from. Dots are cushions.</p><img id="sheet" alt="Poster of your game: ${q.n} shots, ${q.miss} without a pot, ${q.rails} cushions."><p class="links">${files ? '<button data-share>Share</button>' : ''}${top ? '<a data-save download="my-game.png">Save</a>' : ''}<button data-rack>Rack again</button></p><p class="tip">${top ? '' : 'Press and hold the poster, or right-click it, to save.'}</p>`; }
   if (s.index) return `<h2 id="pt" tabindex="-1" class="small">Everything on the table</h2><nav class="big">${sections.map(q => `<a href="#${q.id}" style="--c:${PAINT[q.n]}"><i></i>${esc(q.name)}</a>`).join('')}</nav><p class="links">${me.links.map(link).join('')}</p>`;
   return `<h2 id="pt" tabindex="-1">${esc(s.title)}</h2>${s.intro ? `<p class="intro">${esc(s.intro)}</p>` : ''}
-    ${s.contact ? `<p class="mail"><a href="mailto:${esc(me.email)}">${esc(me.email)}</a></p><p class="links"><button data-copy>Copy email</button>${me.links.map(link).join('')}</p>` : ''}
+    ${s.contact ? `<p class="mail"><a href="mailto:${esc(me.email)}">${esc(me.email)}</a></p><p class="links"><button data-copy>Copy email</button>${me.links.map(link).join('')}</p>${POST}` : ''}
     ${s.groups ? `<dl>${s.groups.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${b.split(/, (?![^(]*\))/).map(x => `<span>${esc(x)}</span>`).join('')}</dd></div>`).join('')}</dl>` : ''}
     ${s.items ? s.items.map((b, i) => s.fold ? `<details${i ? '' : ' open'}><summary><h3>${esc(b.name)}</h3><p>${esc(b.line)}</p></summary><div>${hasLive(b.name) ? `<figure data-live="${esc(b.name)}"></figure>` : ''}<div>${body(b)}</div></div></details>` : `<article><div><h3>${esc(b.name)}</h3><p>${esc(b.line)}</p></div><div>${body(b)}</div></article>`).join('') : ''}`;
 }
 const GAME = { poster: true, id: 'game', n: 'game' }, INDEX = { index: true, id: 'index', n: 0 };
-function open(s, at = [v.w / 2, v.h / 2], animate = !calm) {
+function open(s, at = [v.w / 2, v.h / 2], animate = !calm, sent = null) {   // `sent` is a pool-by-post link: { code, game }, where game is null if the link is broken
   const p = $('page'), was = page; page = { s, at }; p.dataset.n = s.n; $('page-in').innerHTML = html(s); mount($('page-in')); if (s.poster) poster(); $('back').textContent = queue.length ? `Next: ${queue[0].s.name}` : finale() ? 'See your game' : 'Back to the table'; p.hidden = false; p.scrollTop = 0; $('home').inert = true;
-  const r = Math.hypot(Math.max(at[0], v.w - at[0]), Math.max(at[1], v.h - at[1])), done = () => { if (page?.s === s) page.full = true; }; $('pt').focus({ preventScroll: true }); hash('#' + s.id); if (!was) names();
+  const r = Math.hypot(Math.max(at[0], v.w - at[0]), Math.max(at[1], v.h - at[1])), done = () => { if (page?.s === s) page.full = true; }; $('pt').focus({ preventScroll: true }); hash(sent?.game ? '#post-' + sent.code : '#' + s.id); if (!was) names(); post = s.contact ? byPost(sent, animate) : null;
   if (animate) { p.animate([{ clipPath: `circle(${R * v.ppm}px at ${at[0]}px ${at[1]}px)` }, { clipPath: `circle(${r + 10}px at ${at[0]}px ${at[1]}px)` }], { duration: 620, easing: 'cubic-bezier(.7,0,.2,1)' }).onfinish = done; play('flood', 1); if (s.n) play('note', NOTE[s.n]); } else done();
+}
+function byPost(sent, animate) {
+  if (sent && !sent.game) { const n = document.createElement('p'); n.className = 'broken'; n.textContent = 'That game link is broken or out of date. There’s a fresh table below.'; $('page-in').prepend(n); }
+  return mountPost(document.querySelector('[data-post]'), { link: sent?.game || null, code: sent?.code || '', email: me.email, scroller: $('page'), buzz, wait: animate ? 1100 : 700, setHash: h => { own = h; try { history.replaceState(null, '', h); } catch { /* sandboxed */ } } });
 }
 const finale = () => !seen && t.targets.length === 0;
 function poster() {
@@ -158,7 +162,7 @@ function close(force) {
   p.animate([{ clipPath: `circle(${r}px at ${at[0]}px ${at[1]}px)` }, { clipPath: `circle(0px at ${at[0]}px ${at[1]}px)` }], { duration: 420, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' }).onfinish = e => { end(); e.target.cancel(); };
 }
 let own = ''; const hash = h => { own = h; if (location.hash === h) return; try { if (h) location.hash = h; else history.replaceState(null, '', location.pathname + location.search); } catch { /* sandboxed */ } };
-function route(animate) { const id = location.hash.slice(1), dare = id.match(/^beat-(\d{1,3})$/); if (dare) { beat = +dare[1]; own = location.hash; say(); return; } if (location.hash === own) return; own = location.hash; const s = id === 'index' ? INDEX : byId(id); if (s) { queue = []; open(s, undefined, animate); } else if (page) close(true); }
+function route(animate) { const id = location.hash.slice(1), dare = id.match(/^beat-(\d{1,3})$/); if (dare) { beat = +dare[1]; own = location.hash; say(); return; } if (location.hash === own) return; own = location.hash; if (/^post(\W|$)/.test(id)) { const code = id.slice(5).match(/^[\w-]*/)[0]; queue = []; open(byId('contact'), undefined, animate, { code, game: decode(code) }); return; } const s = id === 'index' ? INDEX : byId(id); if (s) { queue = []; open(s, undefined, animate); } else if (page) close(true); }
 
 $('back').addEventListener('click', () => close()); $('x').addEventListener('click', () => close(true));
 $('index').addEventListener('click', e => { e.preventDefault(); wake(); if (drag) cancel(); const r = e.currentTarget.getBoundingClientRect(); open(INDEX, [r.left + r.width / 2, r.top + r.height / 2]); });
@@ -182,4 +186,4 @@ function split() { const h = document.querySelector('h1'), size = parseFloat(get
 $('names').innerHTML = sections.map(s => `<span data-n="${s.n}">${esc(s.name)}</span>`).join('');
 try { await Promise.race([document.fonts.load('800 40px "Schibsted Grotesk"'), new Promise(r => setTimeout(r, 1200))]); } catch { /* fallback font */ }
 layout(); split(); v.w = 0; layout(); demo = performance.now() + 700; say(); addEventListener('resize', layout); document.addEventListener('visibilitychange', () => roll(0)); addEventListener('hashchange', () => route(!calm)); route(false); requestAnimationFrame(frame); document.body.classList.add('ready');
-window.pool = { names, get s() { return { game, mood, phase, page: page?.s.id, aim, touched, left: t.targets.map(b => b.n), t, v }; }, strike };
+window.pool = { names, get s() { return { game, mood, phase, page: page?.s.id, aim, touched, left: t.targets.map(b => b.n), t, v, post: post?.s }; }, strike };
