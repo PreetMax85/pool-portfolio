@@ -142,7 +142,7 @@ function light(e) { const x = v.w / 2 + e.x * v.ppm, y = v.h / 2 + e.y * v.ppm; 
 // Nothing left to pot, but the cue ball is still rolling: play the rest of the shot out at once, so the poster is complete.
 function finish() { if (phase !== 'roll') return; for (let n = 0; n < 60000 && t.moving(); n++) { t.step(); track(game, t); } for (const e of t.events) { mark(game, e); if (e.t === 'pot' && !e.b.n) scratch = true; } t.events.length = 0; rest(); }
 function rest() {
-  phase = 'idle'; roll(0); if (scratch) { t.spotCue(0, t.geo.hy * 0.3); if (!page && t.targets.length) say('Scratch. ' + FACTS[fact++ % FACTS.length]); setTimeout(() => { if (phase === 'idle' && !drag) say(); }, 4200); } else say(); names(); poke(1800);
+  phase = 'idle'; roll(0); if (scratch) { t.spotCue(0, t.geo.hy * 0.3); if (!page && t.targets.length) say('Scratch. ' + FACTS[fact++ % FACTS.length]); else say(); setTimeout(() => { if (phase === 'idle' && !drag) say(); }, 4200); } else say(); names(); poke(1800);
 }
 
 /* ---------- pages: the potted ball floods the screen with its colour ---------- */
