@@ -77,6 +77,7 @@ function paint(g, k, a, b) {
 export function fly(cv, at, slot, ms = 800) {
   const d = Math.min(2, devicePixelRatio || 1), g = cv.getContext('2d'); cv.width = innerWidth * d; cv.height = innerHeight * d; cv.hidden = false; slot.style.visibility = 'hidden'; let live = true;
   const clock = cv.animate([{ opacity: 1 }, { opacity: 1 }], { duration: ms }), stop = () => { if (!live) return; live = false; clock.cancel(); cv.hidden = true; slot.style.visibility = ''; };
+  try { clock.startTime = document.timeline.currentTime; } catch { /* starts on the next frame instead */ }   // a slow device drops frames, it doesn't run late
   const draw = () => { if (!live) return; const q = slot.getBoundingClientRect(); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, cv.width, cv.height); paint(g, clamp((clock.currentTime || 0) / ms), at, { x: q.left + q.width / 2, y: q.top + q.height / 2, r: q.width / 200 * COIN }); requestAnimationFrame(draw); };
   clock.onfinish = stop; draw(); return stop;
 }
