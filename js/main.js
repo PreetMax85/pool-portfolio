@@ -171,15 +171,17 @@ function open(s, at = [v.w / 2, v.h / 2], animate = !calm, read = !!s.index, bal
   const r = Math.hypot(Math.max(at[0], v.w - at[0]), Math.max(at[1], v.h - at[1])), done = () => { if (page?.s === s) page.full = true; }; hash('#' + s.id); $('pt').focus({ preventScroll: true }); if (!was) names();
   if (animate) { p.animate([{ clipPath: `circle(${R * v.ppm}px at ${at[0]}px ${at[1]}px)` }, { clipPath: `circle(${r + 10}px at ${at[0]}px ${at[1]}px)` }], { duration: 620, easing: 'cubic-bezier(.7,0,.2,1)' }).onfinish = done; play('flood', 1); if (s.n) play('note', NOTE[s.n]); const slot = ball && document.querySelector('[data-land]'); if (slot) land = fly($('fly'), s.n, { x: at[0], y: at[1], r: R * v.ppm, potted: ball === 'potted' }, slot); } else done();
 }
+// Where the × would sit on the text, a plain strip slides in behind it as soon as the page scrolls.
+const strip = () => parseFloat(getComputedStyle($('page')).getPropertyValue('--strip')) || 0;
+$('page').addEventListener('scroll', () => $('page').classList.toggle('down', $('page').scrollTop > 3), { passive: true });
 // One project open at a time. On wide screens all seven line up as a shelf with the panel right below; elsewhere it opens under its own row.
 function unfold(b) {
   const p = $('page'), box = b.closest('.things'), on = b.getAttribute('aria-expanded') !== 'true', shelf = innerWidth > 1000, things = [...box.querySelectorAll('.thing')], was = things.map(e => e.getBoundingClientRect()), top = b.getBoundingClientRect().top;
   for (const e of box.querySelectorAll('[data-open]')) { const me = on && e === b; e.setAttribute('aria-expanded', me); $(e.getAttribute('aria-controls')).hidden = !me; } box.classList.toggle('shelf', on);
   if (shelf) { p.scrollTop = 0; if (!calm) things.forEach((e, i) => { const a = was[i], q = e.getBoundingClientRect(); e.animate([{ transformOrigin: '0 0', transform: `translate(${a.left - q.left}px,${a.top - q.top}px) scale(${a.width / q.width})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,.9,.3,1)' }); }); return; }
   p.scrollTop += b.getBoundingClientRect().top - top; if (!on) return;
-  // Scroll only as far as it must: the object stays in view with its panel, and no words stop under the ×.
-  const x = $('x').getBoundingClientRect(), words = [...box.querySelectorAll('h3 :is(b,small,span),section:not([hidden]) :is(.who,.ask)')].map(e => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()]; }).flat(), hid = n => words.some(q => q.right > x.left - 4 && q.left < x.right && q.bottom - n > x.top - 4 && q.top - n < x.bottom + 4);
-  const end = $(b.getAttribute('aria-controls')).getBoundingClientRect().bottom, most = Math.min(end - v.h + 20, b.getBoundingClientRect().top - 12), at = p.scrollTop; let by = Math.max(-at, Math.min(most, p.scrollHeight - p.clientHeight - at)); for (let n = 0; n < 160 && hid(by) && by - 2 > -at; n++) by -= 2; if (Math.abs(by) > 1 && (by > 0 || most < 0 || hid(0))) p.scrollBy({ top: by, behavior: calm ? 'auto' : 'smooth' });
+  // Scroll only as far as it must: the object stays in view, below the × strip, with its panel under it.
+  const end = $(b.getAttribute('aria-controls')).getBoundingClientRect().bottom, y = b.getBoundingClientRect().top - strip() - 8, by = Math.min(Math.max(end - v.h + 20, Math.min(0, y)), y); if (Math.abs(by) > 1) p.scrollBy({ top: by, behavior: calm ? 'auto' : 'smooth' });
 }
 // The question goes light and the answer arrives heavy. Lines break where the heavy weight breaks them and stay there, so no word jumps.
 function hold(e) {
@@ -190,7 +192,7 @@ function hold(e) {
 const loosen = () => { for (const e of document.querySelectorAll('[data-held]')) if (+e.dataset.held !== innerWidth) { e.textContent = e.textContent.trim(); delete e.dataset.held; } };
 function tell(b) {
   const q = b.closest('.qa'), on = !q.classList.contains('told'), h = q.querySelector('.ask'), a = q.querySelector('.a'); hold(h); hold(a.querySelector('.first')); q.offsetWidth; q.classList.toggle('told', on); b.setAttribute('aria-expanded', on); b.textContent = on ? 'Hide answer' : 'Answer'; if (!on) return;
-  const k = b.getBoundingClientRect(), over = k.bottom + a.firstElementChild.scrollHeight + 24 - v.h; if (over > 0) $('page').scrollBy({ top: Math.min(over, h.getBoundingClientRect().top - 84), behavior: calm ? 'auto' : 'smooth' });
+  const k = b.getBoundingClientRect(), over = k.bottom + a.firstElementChild.scrollHeight + 24 - v.h; if (over > 0) $('page').scrollBy({ top: Math.min(over, h.getBoundingClientRect().top - strip() - 12), behavior: calm ? 'auto' : 'smooth' });
 }
 const finale = () => !seen && t.targets.length === 0;
 function poster() {
