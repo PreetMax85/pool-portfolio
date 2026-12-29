@@ -39,6 +39,7 @@ v0 is still in the first commit.
 | The ball's colour floods the page | Links the shot to what it opened, so each section is a poster | Claude |
 | Page titles such as "Things I built" and "Your break" | Plain, with a little pool in them. Claude wrote these, so rewrite any that don't sound like Preet | Claude |
 | The Index link | Some people won't play, and they still need everything | Claude |
+| Sections opened from the Index lead to the next one, then back to the Index | The button at the end used to drop readers on the pool table. The × still goes there. Sections you pot are unchanged | Claude |
 
 ### The four cloths
 
@@ -62,6 +63,8 @@ v0 is still in the first commit.
 | The ring closes at full power | You can see maximum power without a meter | Preet |
 | Full power at about a third of the screen's shorter side | Comfortable for a thumb. Pulling further changes nothing | Claude |
 | Drag back to the start to cancel | An easy way out | Claude |
+| Tap a ball or its name to open its section | People tap things, and a tap used to do nothing. A drag from the same spot still shoots. On touch the target is 44px wide, because a ball is only about 20px. A mouse shows a pointer over anything you can open | Claude |
+| A tapped ball stays on the table | Nothing was potted, so the score and poster don't change, and you can still play for it | Claude |
 | Everything but the table disappears while aiming | The shot is the only thing that matters then. The name stays as a faint print | Preet |
 | **Aim help** | A shot within about one degree of a pot is nudged towards it. It makes phones forgiving | Claude |
 | The aim from just before you let go is used | Thumbs roll as they lift, which used to spoil shots | Claude |
@@ -100,6 +103,7 @@ This exists because "Contact" once printed on top of "Preet". `node tools/labels
 ## Projects
 
 - **Every project has a small working demo.** Preet approved the idea; Claude designed each one from that repo's own rules. *(Both)*
+- **Hackathon winners say so while folded**, in one small line under the name, so nobody has to open a project to find out. *(Claude)*
 - **An earlier idea was dropped:** a second set of balls inside Projects. Preet called it friction, and was right.
 - **The demos are honest about their data.** trace uses the repo's made-up demo payments. lecturelens uses a real question, but the dot positions are illustrative. The hexathlon puzzle follows the repo's rules but was written for this site.
 
