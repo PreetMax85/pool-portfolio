@@ -3,48 +3,24 @@
 <head>
 <meta charset="utf-8">
 <title>Preet Jain pool table</title>
-<meta name="claude:search" content="A personal portfolio you play as a game of pool. Aim and pot numbered balls to open projects, jobs and skills, or read everything as a plain page. Switch between a realistic 3D table, a flat top-down table and a pixel arcade table. Run mode is a short billiards roguelike with score targets and power-ups, in the vein of 8 ball pool and Balatro.">
+<meta name="claude:search" content="A personal portfolio that is a game of pool. The whole screen is a flat green pool table with a name printed on the cloth. Drag anywhere to pull back the cue, let go, and each of five scattered balls you pot opens a section: projects, work, skills, about, contact. An index lists everything for people who would rather read.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Preet Jain, software engineer. A portfolio you can play: pot a ball to open a project.">
+<meta name="description" content="Preet Jain, software engineer. Pot a ball to see my work.">
+<meta name="theme-color" content="#06402e">
 <link rel="preload" href="fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body data-look="3d" data-mode="table">
-<canvas id="c-3d" aria-hidden="true"></canvas>
-<canvas id="c-2d" hidden aria-hidden="true"></canvas>
-<canvas id="c-pixel" hidden aria-hidden="true"></canvas>
-<div id="stage" tabindex="0" role="application" aria-label="Pool table. Left and right arrows aim, up and down set power, space shoots. Every ball can also be opened from the rack of buttons below."></div>
-
-<header id="top">
-  <div class="id"><h1>Preet Jain</h1><p>Software engineer. Pot a ball to see what I’ve built.</p></div>
-  <nav aria-label="Mode">
-    <a id="m-table" href="#">Table</a><a id="m-run" href="#run">Run</a><a id="m-read" href="#read">Just read it</a>
-  </nav>
-  <div class="looks" role="group" aria-label="Look">
-    <button id="b-3d">3D</button><button id="b-2d">Top-down</button><button id="b-pixel">Pixel</button>
-  </div>
-</header>
-
-<div id="controls">
-  <div id="power" aria-hidden="true" title="Pull down and let go"><i></i><b></b></div>
-  <div id="spin" aria-hidden="true" title="Spin: drag the dot. Double-click to centre it"><span id="dot"></span></div>
+<body>
+<div id="home">
+  <header id="name"><h1>Preet<br>Jain</h1><p>Software engineer.<br>Pot a ball to see my work.</p></header>
+  <canvas id="table" aria-hidden="true"></canvas>
+  <div id="names" aria-hidden="true"></div>
+  <canvas id="balls" aria-hidden="true"></canvas>
+  <div id="stage" tabindex="0" role="application" aria-label="Pool table. Left and right arrows aim, up and down set power, space shoots. Or use the Index to read everything."></div>
+  <footer><a id="index" href="#index">Index</a><p id="say" role="status"></p><button id="again" hidden>Rack again</button><button id="sound">Sound on</button></footer>
 </div>
-
-<div id="label" hidden></div><div id="floats" aria-hidden="true"></div><div id="toast" role="status" hidden></div>
-
-<footer id="foot">
-  <p id="hint"><span class="mouse">Point to aim, then press, pull back and let go.</span><span class="touch">Drag to aim. Pull the power bar down, let go.</span></p>
-  <div id="rack">
-    <div id="tray" aria-label="All fifteen balls. Open any of them directly."></div>
-    <div class="acts"><button class="btn main" id="auto">Play a shot for me</button><button class="btn" id="rerack">Rack again</button><button class="btn" id="sound" aria-pressed="true">Sound on</button><span id="count"></span></div>
-  </div>
-  <div id="hud" hidden></div>
-</footer>
-
-<aside id="card" hidden aria-labelledby="card-t"><button id="card-x" aria-label="Close">×</button><div id="card-body"></div><div class="next"><button class="btn main" id="card-next">Back to the table</button></div></aside>
-<div id="modal" hidden><div id="modal-in" role="dialog" aria-modal="true"></div></div>
-<main id="read" hidden></main>
-<noscript><p>Preet Jain, software engineer. The table needs JavaScript. Projects are at github.com/PreetMax85.</p></noscript>
+<main id="page" hidden aria-labelledby="pt"><button id="x" aria-label="Close and go back to the table">×</button><div id="page-in"></div><p class="end"><button id="back">Back to the table</button></p></main>
+<noscript><p>Preet Jain, software engineer. Projects: github.com/PreetMax85</p></noscript>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

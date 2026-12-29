@@ -1,0 +1,57 @@
+// All drawing. Flat shapes, one light direction. `v` is the view: { w, h, d, ppm, geo, rim }.
+import { R } from './physics.js'; import { sprite } from './balls.js';
+const TAU = Math.PI * 2, CREAM = '#fff7e6', HOT = '#ffc629';
+export const C = { cloth: '#0f7a55', rail: '#0a5f43', frame: '#06402e', hole: '#04110d' };
+
+export function paintTable(cv, v) {                        // rails and pockets: only on resize
+  const { w, h, d, rim, geo, ppm } = v; cv.width = w * d; cv.height = h * d; const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
+  const cx = w / 2, cy = h / 2, L = cx - geo.hx * ppm, T = cy - geo.hy * ppm, B = h - T, RR = w - L, f = Math.max(5, Math.min(rim * 0.42, Math.min(L, T) * 0.45));
+  g.fillStyle = C.frame; g.beginPath(); g.rect(0, 0, w, h); g.rect(L, T, RR - L, B - T); g.fill('evenodd');
+  // cushions: six slabs with mitred ends, and the soft shadow they throw on the cloth
+  const c = geo.corner * ppm, s = geo.side * ppm, m = (L - f) * 0.7, slabs = [];
+  const across = (x0, x1, y, o, e0, e1) => slabs.push([[x0, y], [x1, y], [x1 + e1, y + o], [x0 - e0, y + o]]), down = (y0, y1, x, o, e0, e1) => slabs.push([[x, y0], [x, y1], [x + o, y1 + e1], [x + o, y0 - e0]]);
+  const e = m * 0.8, t = m * 0.3; for (const [y, o] of [[T, -(T - f)], [B, h - B - f]]) if (geo.tall) across(L + c, RR - c, y, o, e, e); else { across(L + c, cx - s, y, o, e, t); across(cx + s, RR - c, y, o, t, e); }
+  for (const [x, o] of [[L, -(L - f)], [RR, w - RR - f]]) if (geo.tall) { down(T + c, cy - s, x, o, e, t); down(cy + s, B - c, x, o, t, e); } else down(T + c, B - c, x, o, e, e);
+  const poly = p => { g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
+  g.save(); g.beginPath(); g.rect(L, T, RR - L, B - T); g.clip(); g.fillStyle = 'rgba(3,40,28,.28)'; for (const p of slabs) { poly(p.map(([x, y]) => [x + 5, y + 7])); g.fill(); } g.restore();
+  // mouths: cloth runs into each pocket, then the hole
+  for (const p of geo.pockets) { g.fillStyle = C.cloth; g.beginPath(); g.arc(cx + p.x * ppm, cy + p.y * ppm, p.r * ppm * 1.12, 0, TAU); g.fill(); }
+  g.fillStyle = C.rail; for (const p of slabs) { poly(p); g.fill(); } g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 1.5; for (const p of slabs) { g.beginPath(); g.moveTo(...p[0]); g.lineTo(...p[1]); g.stroke(); }
+  for (const p of geo.pockets) { const x = cx + p.x * ppm, y = cy + p.y * ppm, r = p.r * ppm; g.fillStyle = C.hole; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.save(); g.clip(); g.fillStyle = '#12352a'; g.beginPath(); g.rect(x - r * 2, y - r * 2, r * 4, r * 4); g.arc(x + r * 0.1, y + r * 0.14, r * 0.98, 0, TAU, true); g.fill(); g.restore(); }
+  g.fillStyle = 'rgba(255,247,230,.7)'; const dot = (x, y) => { g.beginPath(); g.arc(x, y, Math.max(1.3, f * 0.2), 0, TAU); g.fill(); };   // sights
+  for (const k of [-0.5, 0.5]) for (const q of [0.25, 0.75]) { const lx = cx + (k * 2) * q * geo.hx * ppm, ly = cy + (k * 2) * q * geo.hy * ppm; dot(lx, f * 0.52); dot(lx, h - f * 0.52); dot(f * 0.52, ly); dot(w - f * 0.52, ly); }
+}
+
+export function drawTable(cv, v, t, s) {                   // everything that moves
+  const { w, h, d, ppm } = v, g = cv.getContext('2d'); if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+  g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); const X = x => w / 2 + x * ppm, Y = y => h / 2 + y * ppm, r = R * ppm, live = t.balls.filter(b => b.on || b.sink > 0);
+  const dot = (x, y, q, a) => { g.globalAlpha = a; g.beginPath(); g.arc(X(x), Y(y), q, 0, TAU); g.fill(); };
+  // flat cast shadows
+  g.fillStyle = 'rgba(3,40,28,.34)'; for (const b of live) if (b.on) { g.beginPath(); g.arc(X(b.x) + r * 0.32, Y(b.y) + r * 0.42, r, 0, TAU); g.fill(); }
+  const a = s.aim, c = t.cue;
+  if (a) {
+    const p = a.path, gap = Math.max(0.034, 9.5 / ppm), hot = a.pull >= 1; g.fillStyle = CREAM; let off = R + gap * 0.9 + (a.flow || 0) * gap;
+    for (let i = 1; i < p.length; i++) { const [x0, y0] = p[i - 1], [x1, y1] = p[i], l = Math.hypot(x1 - x0, y1 - y0) || 1e-6; for (; off < l - (i === p.length - 1 && a.ball ? R : 0); off += gap) dot(x0 + (x1 - x0) * off / l, y0 + (y1 - y0) * off / l, Math.max(1.5, r * 0.14), i > 1 ? 0.5 : 0.95); off -= l; if (off < 0) off = gap; }
+    const [ex, ey] = p[p.length - 1]; g.globalAlpha = 1;
+    if (a.ball) {
+      g.strokeStyle = CREAM; g.lineWidth = Math.max(1.6, r * 0.13); g.beginPath(); g.arc(X(ex), Y(ey), r - g.lineWidth / 2, 0, TAU); g.stroke();
+      const reach = 0.12 + a.pull * 0.5, trail = (x, y, dx, dy, len, col, q) => { g.fillStyle = col; const n = Math.floor(len / gap); for (let i = 1; i <= n; i++) { const px = x + dx * (R + i * gap), py = y + dy * (R + i * gap); if (v.geo.pockets.some(p => Math.hypot(p.x - px, p.y - py) < p.r) || Math.abs(px) > v.geo.hx || Math.abs(py) > v.geo.hy) break; dot(x + dx * (R + i * gap), y + dy * (R + i * gap), q * (1 - i / (n + 2) * 0.55), 1 - i / (n + 1) * 0.75); } };
+      trail(a.ball.x, a.ball.y, a.ox, a.oy, reach * (0.35 + a.cut * 0.65), HOT, Math.max(2, r * 0.2)); trail(ex, ey, a.cx, a.cy, reach * 0.55 * Math.sqrt(Math.max(0, 1 - a.cut * a.cut)), CREAM, Math.max(1.4, r * 0.13));
+    }
+    g.globalAlpha = 1;
+    // power ring: an empty track that closes into a full circle at maximum
+    const q = r + Math.max(9, r * 0.85), lw = Math.max(4, r * 0.34), from = a.angle + Math.PI; g.lineCap = 'round'; g.lineWidth = lw; g.strokeStyle = 'rgba(255,247,230,.2)'; g.beginPath(); g.arc(X(c.x), Y(c.y), q, 0, TAU); g.stroke();
+    if (a.pull > 0.005) { g.strokeStyle = hot ? HOT : CREAM; g.lineWidth = lw * (hot ? 1.25 : 1); g.beginPath(); hot ? g.arc(X(c.x), Y(c.y), q, 0, TAU) : g.arc(X(c.x), Y(c.y), q, from - a.pull * Math.PI, from + a.pull * Math.PI); g.stroke(); }
+  }
+  for (const b of live) { const z = b.on ? 1 : 0.35 + 0.65 * b.sink, size = Math.ceil((r * 2) * d) + 2, k = size / d * z; g.globalAlpha = b.on ? 1 : Math.min(1, b.sink * 1.6); g.drawImage(sprite(b, size), X(b.x) - k / 2, Y(b.y) - k / 2, k, k); } g.globalAlpha = 1;
+  if (a && a.stick > 0) {                                   // the cue
+    const q = r + Math.max(9, r * 0.85) + Math.max(5, r * 0.4), o = a.lunge ? r + 1 : q + a.pull * r * 3.2, L = Math.max(w, h) * 0.62; g.save(); g.globalAlpha = a.stick; g.translate(X(c.x), Y(c.y)); g.rotate(a.angle + Math.PI);
+    const seg = (x0, x1, col, dy = 0) => { const y = x => r * (0.2 + 0.3 * x / L); g.fillStyle = col; g.beginPath(); g.moveTo(o + x0, -y(x0) + dy); g.lineTo(o + x1, -y(x1) + dy); g.lineTo(o + x1, y(x1) + dy); g.lineTo(o + x0, y(x0) + dy); g.fill(); };
+    g.save(); g.rotate(-a.angle - Math.PI); g.translate(r * 0.5, r * 0.75); g.rotate(a.angle + Math.PI); seg(0, L, 'rgba(3,40,28,.28)'); g.restore();
+    seg(0, r * 0.32, '#2f5df0'); seg(r * 0.32, r * 1.1, CREAM); seg(r * 1.1, L * 0.62, '#e9b872'); seg(L * 0.62, L * 0.645, CREAM); seg(L * 0.645, L, '#17171b'); g.restore();
+  }
+  if (a && a.finger) {                                      // where the thumb is, or where the hint says to put it
+    const [x, y, x0, y0, al] = a.finger; g.globalAlpha = al; g.strokeStyle = CREAM; g.lineCap = 'round'; g.lineWidth = 2; g.setLineDash([1, 7]); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x, y); g.stroke(); g.setLineDash([]); g.fillStyle = 'rgba(255,247,230,.25)'; g.beginPath(); g.arc(x, y, 22, 0, TAU); g.fill(); g.lineWidth = 2; g.stroke(); g.globalAlpha = 1;
+  }
+  for (const f of s.fx) { g.globalAlpha = 1 - f.k; g.strokeStyle = f.c || CREAM; g.lineWidth = 3 * (1 - f.k) + 0.5; g.beginPath(); g.arc(X(f.x), Y(f.y), f.r * ppm * (0.4 + f.k), 0, TAU); g.stroke(); } g.globalAlpha = 1;
+}

@@ -14,8 +14,7 @@ export const me = {
 
 const gh = r => ['Source on GitHub', 'https://github.com/PreetMax85/' + r];
 
-// Solids 1-7: things built. 8: contact. Stripes 9-15: work and life.
-export const balls = {
+const items = {
   1: { name: 'trace', kind: 'Project', line: 'Finds the GST credit hiding in a month of Razorpay settlements.',
     points: ['A four-layer agent workflow (detect, investigate, explain, act) that reconciles Razorpay settlements against GSTR-2B.',
       'Plain arithmetic produces every figure. The model only classifies the records that arithmetic cannot resolve, through an MCP tool-calling loop.',
@@ -49,8 +48,6 @@ export const balls = {
   7: { name: 'stellar-tickets', kind: 'Hackathon winner', line: 'Movie seat booking where two people can never get the same seat.',
     points: ['First place at a ChaiCode hackathon.', 'Atomic seat booking, access and refresh tokens, and schema validation on every request.'],
     stack: ['TypeScript', 'Express', 'PostgreSQL', 'Drizzle', 'Zod'], links: [gh('stellar-tickets')] },
-  8: { name: 'Hire me', kind: 'Contact', line: 'Potting the 8 usually ends the game. Here it starts a conversation.',
-    points: ['Email is the fastest way to reach me.'], stack: [], links: me.links, contact: true },
   9: { name: 'Elex Exchange', kind: 'Work', when: 'Oct to Nov 2026', role: 'Software engineer intern, remote',
     line: 'Sole engineer on Bookit, a fintech platform built from zero.',
     points: ['27-module NestJS and GraphQL API, a PostgreSQL schema with 65 migrations, and three Next.js apps across four TypeScript repos.',
@@ -80,17 +77,12 @@ export const balls = {
     points: ['Second runner-up at the SMCA tournament, in a field of 200+.', 'Played at district and state level.'], stack: [], links: [] },
 };
 
-// Power-ups for Run mode. Each one is a real skill; `from` says where it was used.
-export const perks = [
-  { id: 'guard', name: 'Guardrails', text: 'Pockets reject your cue ball. You can’t scratch.', from: 'trace', icon: 'shield' },
-  { id: 'fork', name: 'Multi-agent', text: 'Your first contact each shot spawns a second cue ball.', from: 'Elex Exchange', icon: 'fork' },
-  { id: 'ledger', name: 'Double entry', text: 'Pot two or more in one shot and the whole shot pays double.', from: 'Elex Exchange', icon: 'ledger' },
-  { id: 'war', name: 'War room', text: 'Two extra shots on every table.', from: 'ConnectWise', icon: 'plus' },
-  { id: 'root', name: 'Root cause', text: 'Potting the lowest ball on the table pays triple.', from: 'ConnectWise', icon: 'target' },
-  { id: 'magnet', name: 'Vector search', text: 'Moving balls curve towards the nearest pocket.', from: 'lecturelens', icon: 'magnet' },
-  { id: 'hyde', name: 'Query expansion', text: 'Your aim lines run three times as far.', from: 'lecturelens', icon: 'line' },
-  { id: 'scale', name: 'Autoscaler', text: 'Every pocket is 25% wider.', from: 'Kubernetes', icon: 'wide' },
-  { id: 'retry', name: 'Idempotent retry', text: 'Shots that pot nothing are free, twice per table.', from: 'Elex Exchange', icon: 'retry' },
-  { id: 'cache', name: 'Cache hit', text: 'Pot into the same pocket as your last pot for +3 multiplier.', from: 'Redis', icon: 'bolt' },
-  { id: 'blast', name: 'Load test', text: 'Your first contact each shot blasts nearby balls apart.', from: 'Playwright and CI/CD', icon: 'burst' },
+
+// Five balls, five sections. `n` is the number on the ball.
+export const sections = [
+  { n: 1, id: 'projects', name: 'Projects', title: 'Things I built', items: [1, 2, 3, 4, 5, 6, 7].map(i => items[i]), fold: true },
+  { n: 2, id: 'work', name: 'Work', title: 'Where I’ve worked', items: [9, 10, 11].map(i => items[i]) },
+  { n: 3, id: 'skills', name: 'Skills', title: 'What I reach for', groups: items[13].groups },
+  { n: 5, id: 'about', name: 'About', title: 'Off the clock', intro: me.intro, items: [12, 14, 15].map(i => items[i]) },
+  { n: 8, id: 'contact', name: 'Contact', title: 'Your break', intro: 'Potting the 8 usually ends the game. Here it starts a conversation. Email is the fastest way to reach me.', contact: true },
 ];
