@@ -95,8 +95,8 @@ const items = {
 // Five balls, five sections. `n` is the number on the ball.
 export const sections = [
   { n: 1, id: 'projects', name: 'Projects', title: 'Things I built', items: [1, 2, 3, 4, 5, 6, 7].map(i => items[i]), fold: true },
-  { n: 2, id: 'work', name: 'Work', title: 'Where I’ve worked', items: [9, 10, 11].map(i => items[i]) },
+  { n: 2, id: 'work', name: 'Work', title: 'Where I’ve worked', items: [10, 9, 11].map(i => items[i]) },
   { n: 3, id: 'skills', name: 'Skills', title: 'What I reach for', groups: items[13].groups },
-  { n: 5, id: 'about', name: 'About', title: 'Off the clock', intro: me.intro, items: [12, 14, 15].map(i => items[i]) },
+  { n: 5, id: 'about', name: 'About', title: 'Off the clock', intro: me.intro, items: [15, 12, 14].map(i => items[i]) },
   { n: 8, id: 'contact', name: 'Contact', title: 'Your break', intro: 'Potting the 8 usually ends the game. Here it starts a conversation. Email is the fastest way to reach me.', contact: true },
 ];

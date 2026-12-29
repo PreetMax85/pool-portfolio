@@ -20,7 +20,7 @@ Plain HTML, CSS and ES modules. No build step.
 | `js/draw.js`, `js/balls.js` | Table, guide dots, power ring, cue, balls |
 | `js/audio.js` | Every sound, synthesised. No audio files. |
 | `js/live.js` | The working model inside each project, built from that repo's rules |
-| `js/objects.js` | The round objects for projects, and the ball that turns into the coin |
+| `js/objects.js` | What each ball turns into, the flight, and an object for each project |
 | `js/mood.js` | Four cloths that follow the visitor's clock |
 | `js/poster.js` | Records a game and draws it as a poster |
 | `js/main.js` | Input, game loop, section pages |
