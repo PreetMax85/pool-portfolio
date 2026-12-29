@@ -63,7 +63,7 @@ v0 is still in the first commit.
 | The ring closes at full power | You can see maximum power without a meter | Preet |
 | Full power at about a third of the screen's shorter side | Comfortable for a thumb. Pulling further changes nothing | Claude |
 | Drag back to the start to cancel | An easy way out | Claude |
-| Tap a ball or its name to open its section | People tap things, and a tap used to do nothing. A drag from the same spot still shoots. On touch the target is 44px wide, because a ball is only about 20px | Claude |
+| Tap a ball or its name to open its section | People tap things, and a tap used to do nothing. A drag from the same spot still shoots. On touch the target is 44px wide, because a ball is only about 20px. A mouse shows a pointer over anything you can open | Claude |
 | A tapped ball stays on the table | Nothing was potted, so the score and poster don't change, and you can still play for it | Claude |
 | Everything but the table disappears while aiming | The shot is the only thing that matters then. The name stays as a faint print | Preet |
 | **Aim help** | A shot within about one degree of a pot is nudged towards it. It makes phones forgiving | Claude |

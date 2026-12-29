@@ -68,10 +68,19 @@ function under(x, y, touch) {
   for (const e of $('names').children) { const b = t.targets.find(b => b.n === +e.dataset.n), q = e.getBoundingClientRect(); if (b) near.push({ b, d: Math.hypot(Math.max(q.left - x, 0, x - q.right), Math.max(q.top - y, 0, y - q.bottom)), reach: touch ? 10 : 2 }); }
   const hit = near.filter(k => k.d <= k.reach).sort((a, b) => a.d - b.d)[0]; return hit?.b.n ? hit.b : null;
 }
+// A tap reads the section; the ball stays and no shot is counted. The second half of a double-click lands on the page, so pointer clicks there wait half a second. Keyboard clicks have no detail and always work.
+let settle = 0; const read = b => { settle = performance.now() + 500; open(byBall(b.n), [v.w / 2 + b.x * v.ppm, v.h / 2 + b.y * v.ppm]); };
+for (const k of ['mousedown', 'click']) $('page').addEventListener(k, e => { if (e.detail && performance.now() < settle) { e.preventDefault(); e.stopPropagation(); } }, true);
+// A control is bigger than its word. Where that spare edge covers a ball or a name, the ball or name wins.
+$('home').addEventListener('click', e => {
+  if (!e.detail || !e.target.closest('#cloth,#index,#sound') || !ready() || queue.length || spots.some(k => e.clientX > k[0] && e.clientX < k[2] && e.clientY > k[1] && e.clientY < k[3])) return;
+  const b = under(e.clientX, e.clientY, false); if (b) { e.preventDefault(); e.stopPropagation(); wake(); cancel(); read(b); }
+}, true);
 stage.addEventListener('pointerdown', e => {
-  wake(); if (drag) { cancel(); return; } if (e.button || !ready()) return; drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, log: [], full: false, far: false, tap: queue.length ? null : under(e.clientX, e.clientY, e.pointerType === 'touch') }; aim = null; try { stage.setPointerCapture(e.pointerId); } catch { /* synthetic event */ } names(); poke();
+  wake(); if (drag) { cancel(); return; } if (e.button || !ready()) return; drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, log: [], full: false, far: false, tap: queue.length ? null : under(e.clientX, e.clientY, e.pointerType === 'touch') }; aim = null; stage.style.cursor = ''; try { stage.setPointerCapture(e.pointerId); } catch { /* synthetic event */ } names(); poke();
 });
 stage.addEventListener('pointermove', e => {
+  if (!drag && e.pointerType === 'mouse') stage.style.cursor = ready() && under(e.clientX, e.clientY, false) ? 'pointer' : '';
   if (!drag || e.pointerId !== drag.id) return; const all = e.getCoalescedEvents?.() || []; for (const p of all.length ? all : [e]) { drag.x = p.clientX; drag.y = p.clientY; }
   const dx = drag.x0 - drag.x, dy = drag.y0 - drag.y, l = Math.hypot(dx, dy); if (l < DEAD) { aim = null; drag.full = false; drag.log.length = 0; if (drag.far || !drag.tap) say('Let go here to cancel'); poke(); return; }
   drag.far = true; const pull = Math.min(1, (l - DEAD) / FULL()), angle = assist(t, Math.atan2(dy, dx)); if (!aim) say(''); aim = { angle, pull }; drag.log.push({ at: performance.now(), angle, pull }); if (drag.log.length > 40) drag.log.shift();
@@ -79,7 +88,7 @@ stage.addEventListener('pointermove', e => {
 });
 stage.addEventListener('pointerup', e => {
   if (!drag || e.pointerId !== drag.id) return; wake(); const log = drag.log, now = performance.now(), last = aim, b = !drag.far && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < DEAD && ready() ? drag.tap : null; drag = null;
-  if (!last) { cancel(); if (b) open(byBall(b.n), [v.w / 2 + b.x * v.ppm, v.h / 2 + b.y * v.ppm]); return; }   // a tap reads the section; the ball stays and no shot is counted
+  if (!last) { cancel(); if (b) read(b); return; }
   // A thumb rolls as it lifts. Use the aim from just before that, unless the pull changed on purpose.
   const steady = [...log].reverse().find(p => now - p.at > 45) || last, use = Math.abs(steady.pull - last.pull) < 0.12 ? steady : last; strike(use.angle, use.pull);
 });
