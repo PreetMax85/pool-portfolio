@@ -62,20 +62,28 @@ const aimAt = () => { const b = t.targets.sort((a, b) => a.n - b.n)[0] || { x: 0
 /* ---------- one control for thumb and mouse: drag anywhere, let go ---------- */
 const FULL = () => Math.max(120, Math.min(210, Math.min(v.w, v.h) * 0.36)), DEAD = 16;
 const stage = $('stage'), ready = () => phase === 'idle' && !page && t.targets.length > 0;
+// What a tap at this point would open: the nearest ball or name. Balls are only 20px wide on a phone, so a finger gets a wider target. The cue ball counts too, and opens nothing.
+function under(x, y, touch) {
+  const r = R * v.ppm, near = t.balls.filter(b => b.on).map(b => ({ b, d: Math.hypot(v.w / 2 + b.x * v.ppm - x, v.h / 2 + b.y * v.ppm - y) - r, reach: touch ? Math.max(4, 22 - r) : 2 }));
+  for (const e of $('names').children) { const b = t.targets.find(b => b.n === +e.dataset.n), q = e.getBoundingClientRect(); if (b) near.push({ b, d: Math.hypot(Math.max(q.left - x, 0, x - q.right), Math.max(q.top - y, 0, y - q.bottom)), reach: touch ? 10 : 2 }); }
+  const hit = near.filter(k => k.d <= k.reach).sort((a, b) => a.d - b.d)[0]; return hit?.b.n ? hit.b : null;
+}
 stage.addEventListener('pointerdown', e => {
-  wake(); if (drag) { cancel(); return; } if (e.button || !ready()) return; drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, log: [], full: false }; aim = null; try { stage.setPointerCapture(e.pointerId); } catch { /* synthetic event */ } names(); poke();
+  wake(); if (drag) { cancel(); return; } if (e.button || !ready()) return; drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, log: [], full: false, far: false, tap: queue.length ? null : under(e.clientX, e.clientY, e.pointerType === 'touch') }; aim = null; try { stage.setPointerCapture(e.pointerId); } catch { /* synthetic event */ } names(); poke();
 });
 stage.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return; const all = e.getCoalescedEvents?.() || []; for (const p of all.length ? all : [e]) { drag.x = p.clientX; drag.y = p.clientY; }
-  const dx = drag.x0 - drag.x, dy = drag.y0 - drag.y, l = Math.hypot(dx, dy); if (l < DEAD) { aim = null; drag.full = false; drag.log.length = 0; say('Let go here to cancel'); poke(); return; }
-  const pull = Math.min(1, (l - DEAD) / FULL()), angle = assist(t, Math.atan2(dy, dx)); if (!aim) say(''); aim = { angle, pull }; drag.log.push({ at: performance.now(), angle, pull }); if (drag.log.length > 40) drag.log.shift();
+  const dx = drag.x0 - drag.x, dy = drag.y0 - drag.y, l = Math.hypot(dx, dy); if (l < DEAD) { aim = null; drag.full = false; drag.log.length = 0; if (drag.far || !drag.tap) say('Let go here to cancel'); poke(); return; }
+  drag.far = true; const pull = Math.min(1, (l - DEAD) / FULL()), angle = assist(t, Math.atan2(dy, dx)); if (!aim) say(''); aim = { angle, pull }; drag.log.push({ at: performance.now(), angle, pull }); if (drag.log.length > 40) drag.log.shift();
   if (pull >= 1 && !drag.full) { drag.full = true; buzz(18); } else if (pull < 0.97) drag.full = false; poke();
 });
 stage.addEventListener('pointerup', e => {
-  if (!drag || e.pointerId !== drag.id) return; wake(); const log = drag.log, now = performance.now(), last = aim; drag = null; if (!last) { cancel(); return; }
+  if (!drag || e.pointerId !== drag.id) return; wake(); const log = drag.log, now = performance.now(), last = aim, b = !drag.far && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < DEAD && ready() ? drag.tap : null; drag = null;
+  if (!last) { cancel(); if (b) open(byBall(b.n), [v.w / 2 + b.x * v.ppm, v.h / 2 + b.y * v.ppm]); return; }   // a tap reads the section; the ball stays and no shot is counted
   // A thumb rolls as it lifts. Use the aim from just before that, unless the pull changed on purpose.
   const steady = [...log].reverse().find(p => now - p.at > 45) || last, use = Math.abs(steady.pull - last.pull) < 0.12 ? steady : last; strike(use.angle, use.pull);
 });
+stage.addEventListener('touchend', e => { if (page) e.preventDefault(); }, { passive: false });   // or the same tap would also click whatever the page put under the finger
 stage.addEventListener('pointercancel', () => cancel()); stage.addEventListener('contextmenu', e => { e.preventDefault(); cancel(); });
 function cancel() { drag = null; aim = null; keys = 0; say(); names(); poke(); }
 function strike(angle, pull) { if (!ready()) return; touched = true; keys = 0; aim = { angle, pull, at: performance.now() }; phase = 'strike'; say(''); names(); poke(); }
@@ -136,12 +144,14 @@ function html(s) {
   return `<h2 id="pt" tabindex="-1">${esc(s.title)}</h2>${s.intro ? `<p class="intro">${esc(s.intro)}</p>` : ''}
     ${s.contact ? `<p class="mail"><a href="mailto:${esc(me.email)}">${esc(me.email)}</a></p><p class="links"><button data-copy>Copy email</button>${me.links.map(link).join('')}</p>` : ''}
     ${s.groups ? `<dl>${s.groups.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${b.split(/, (?![^(]*\))/).map(x => `<span>${esc(x)}</span>`).join('')}</dd></div>`).join('')}</dl>` : ''}
-    ${s.items ? s.items.map((b, i) => s.fold ? `<details${i ? '' : ' open'}><summary><h3>${esc(b.name)}</h3><p>${esc(b.line)}</p></summary><div>${hasLive(b.name) ? `<figure data-live="${esc(b.name)}"></figure>` : ''}<div>${body(b)}</div></div></details>` : `<article><div><h3>${esc(b.name)}</h3><p>${esc(b.line)}</p></div><div>${body(b)}</div></article>`).join('') : ''}`;
+    ${s.items ? s.items.map((b, i) => s.fold ? `<details${i ? '' : ' open'}><summary><div><h3>${esc(b.name)}</h3>${b.kind === 'Hackathon winner' ? `<small>${esc(b.kind)}</small>` : ''}</div><p>${esc(b.line)}</p></summary><div>${hasLive(b.name) ? `<figure data-live="${esc(b.name)}"></figure>` : ''}<div>${body(b)}</div></div></details>` : `<article><div><h3>${esc(b.name)}</h3><p>${esc(b.line)}</p></div><div>${body(b)}</div></article>`).join('') : ''}`;
 }
 const GAME = { poster: true, id: 'game', n: 'game' }, INDEX = { index: true, id: 'index', n: 0 };
-function open(s, at = [v.w / 2, v.h / 2], animate = !calm) {
-  const p = $('page'), was = page; page = { s, at }; p.dataset.n = s.n; $('page-in').innerHTML = html(s); mount($('page-in')); if (s.poster) poster(); $('back').textContent = queue.length ? `Next: ${queue[0].s.name}` : finale() ? 'See your game' : 'Back to the table'; p.hidden = false; p.scrollTop = 0; $('home').inert = true;
-  const r = Math.hypot(Math.max(at[0], v.w - at[0]), Math.max(at[1], v.h - at[1])), done = () => { if (page?.s === s) page.full = true; }; $('pt').focus({ preventScroll: true }); hash('#' + s.id); if (!was) names();
+// `read` marks a visit that began at the Index: its sections lead on to each other and never to the table.
+const onward = () => page?.read && !page.s.index ? sections[sections.indexOf(page.s) + 1] || INDEX : null;
+function open(s, at = [v.w / 2, v.h / 2], animate = !calm, read = !!s.index) {
+  const p = $('page'), was = page; page = { s, at, read }; const on = onward(); p.dataset.n = s.n; $('page-in').innerHTML = html(s); mount($('page-in')); if (s.poster) poster(); $('back').textContent = on ? on.index ? 'Back to the Index' : `Next: ${on.name}` : queue.length ? `Next: ${queue[0].s.name}` : finale() ? 'See your game' : 'Back to the table'; p.hidden = false; p.scrollTop = 0; $('home').inert = true;
+  const r = Math.hypot(Math.max(at[0], v.w - at[0]), Math.max(at[1], v.h - at[1])), done = () => { if (page?.s === s) page.full = true; }; hash('#' + s.id); $('pt').focus({ preventScroll: true }); if (!was) names();
   if (animate) { p.animate([{ clipPath: `circle(${R * v.ppm}px at ${at[0]}px ${at[1]}px)` }, { clipPath: `circle(${r + 10}px at ${at[0]}px ${at[1]}px)` }], { duration: 620, easing: 'cubic-bezier(.7,0,.2,1)' }).onfinish = done; play('flood', 1); if (s.n) play('note', NOTE[s.n]); } else done();
 }
 const finale = () => !seen && t.targets.length === 0;
@@ -158,12 +168,13 @@ function close(force) {
   p.animate([{ clipPath: `circle(${r}px at ${at[0]}px ${at[1]}px)` }, { clipPath: `circle(0px at ${at[0]}px ${at[1]}px)` }], { duration: 420, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' }).onfinish = e => { end(); e.target.cancel(); };
 }
 let own = ''; const hash = h => { own = h; if (location.hash === h) return; try { if (h) location.hash = h; else history.replaceState(null, '', location.pathname + location.search); } catch { /* sandboxed */ } };
-function route(animate) { const id = location.hash.slice(1), dare = id.match(/^beat-(\d{1,3})$/); if (dare) { beat = +dare[1]; own = location.hash; say(); return; } if (location.hash === own) return; own = location.hash; const s = id === 'index' ? INDEX : byId(id); if (s) { queue = []; open(s, undefined, animate); } else if (page) close(true); }
+function route(animate) { const id = location.hash.slice(1), dare = id.match(/^beat-(\d{1,3})$/); if (dare) { beat = +dare[1]; own = location.hash; say(); return; } if (location.hash === own) return; own = location.hash; const s = id === 'index' ? INDEX : byId(id); if (s) { queue = []; open(s, undefined, animate, !!s.index || !!page?.read); } else if (page) close(true); }
 
-$('back').addEventListener('click', () => close()); $('x').addEventListener('click', () => close(true));
-$('index').addEventListener('click', e => { e.preventDefault(); wake(); if (drag) cancel(); const r = e.currentTarget.getBoundingClientRect(); open(INDEX, [r.left + r.width / 2, r.top + r.height / 2]); });
+const middle = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+$('back').addEventListener('click', e => { const on = onward(); if (on) open(on, middle(e.currentTarget), !calm, true); else close(); }); $('x').addEventListener('click', () => close(true));
+$('index').addEventListener('click', e => { e.preventDefault(); wake(); if (drag) cancel(); open(INDEX, middle(e.currentTarget)); });
 $('page-in').addEventListener('click', async e => {
-  const a = e.target.closest('.big a'), c = e.target.closest('[data-copy]'); if (a) { e.preventDefault(); const r = a.querySelector('i').getBoundingClientRect(); open(byId(a.hash.slice(1)), [r.left + r.width / 2, r.top + r.height / 2]); }
+  const a = e.target.closest('.big a'), c = e.target.closest('[data-copy]'); if (a) { e.preventDefault(); open(byId(a.hash.slice(1)), middle(a.querySelector('i')), !calm, true); }
   if (e.target.closest('[data-rack]')) { close(true); rack(); } const sh = e.target.closest('[data-share]'); if (sh) share(sh);
   if (c) { try { await navigator.clipboard.writeText(me.email); c.textContent = 'Copied'; } catch { c.textContent = 'Press and hold the address to copy'; } }
 });
