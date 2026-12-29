@@ -63,3 +63,23 @@ dl div{border-top:2px solid var(--fg);padding:26px 0;display:grid;grid-template-
 
 #names span.plate{background:var(--c);color:var(--t);border-radius:5px;box-shadow:0 0 0 4px var(--c)}
 #name p{transition:opacity .35s ease-out .1s}#cloth,footer>:not(#end){transition:opacity .35s ease-out .1s,transform .35s cubic-bezier(.2,.8,.2,1)}
+
+
+/* The front page: header, the unfolding stage, the slider. All on one screen. */
+#page[data-n=fold]{padding:0;display:flex}#page[data-n=fold]>:is(#x,.end){display:none}#page[data-n=fold] #page-in{flex:1;display:flex}
+.front{flex:1;display:flex;flex-direction:column;min-height:min-content}.front header{padding:max(14px,env(safe-area-inset-top)) 16px 4px}.front h1{font-size:46px;letter-spacing:-.05em;line-height:1}.front h1:focus{outline:0}.front header p{font-size:17px;line-height:1.3;font-weight:500;margin-top:6px;max-width:27em;text-wrap:pretty}
+.front nav{display:flex;justify-content:space-between;max-width:460px}.front nav a{display:grid;place-items:center;min-height:44px;min-width:40px;font-weight:700;font-size:16px;text-underline-offset:4px}.front nav a:hover{text-decoration-thickness:3px}
+.unfold{position:relative;flex:1;min-height:440px;background:#0f7a55;--pad:22px;--rail:9px;--side:32px}.unfold canvas{position:absolute;inset:0;width:100%;height:100%}
+.panels{position:absolute;inset:var(--pad) 0;display:grid;grid-template-rows:repeat(4,minmax(0,1fr))}.panels a{display:flex;align-items:center;padding:0 calc(var(--rail) + 5px);color:var(--ink);text-decoration:none;font-size:15px;line-height:1.2;font-weight:500;outline-offset:-6px}.panels b{font-weight:800}
+.panels span{background:var(--p);box-shadow:0 0 0 2px var(--ink);text-wrap:pretty;padding:6px 8px;border-radius:6px;max-width:calc(50% - 26px)}.panels a:nth-child(1){--p:#0f7a55;color:var(--cream)}.panels a:nth-child(2){--p:#fff7e6}.panels a:nth-child(3){--p:#f1d9a4}.panels a:nth-child(4){--p:#fff7e6}.panels a:nth-child(-n+2){justify-content:flex-end}.panels a:is(:first-child,:last-child) span{max-width:60%}.panels a:hover span{text-decoration:underline;text-underline-offset:3px}
+.eight{position:absolute;width:48px;height:48px;right:calc(var(--side) - 24px);bottom:calc(var(--pad) - 24px);border-radius:50%;color:var(--cream);outline-offset:-4px}
+.panels,.eight{visibility:hidden;opacity:0}.open :is(.panels,.eight),.open.unfold .eight{visibility:visible;opacity:1;transition:opacity .25s}
+.crease{padding:8px 16px max(10px,env(safe-area-inset-bottom))}.cap{font-size:16px;line-height:1.3;font-weight:700}.crease input{display:block;width:100%;height:44px;margin:0;accent-color:#e23d2e;cursor:grab}
+@media(max-width:380px){.front h1{font-size:40px}.front header p,.front nav a{font-size:15px}.cap{font-size:14.5px;letter-spacing:-.01em}.panels span{max-width:calc(50% - 15px);padding:5px 6px}}
+@media(min-width:761px) and (min-aspect-ratio:1/1){
+.front header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 clamp(20px,3vw,48px);padding:18px clamp(20px,3vw,44px)}.front h1{font-size:clamp(44px,5vw,76px)}.front header p{margin:0;font-size:clamp(16px,1.4vw,20px);max-width:24em}.front nav{gap:clamp(12px,1.8vw,28px)}.front nav a{font-size:17px}
+.unfold{min-height:370px;--pad:34px;--rail:16px;--side:46px}.panels{inset:0 var(--pad);grid-template-rows:none;grid-template-columns:repeat(4,minmax(0,1fr))}.panels a{align-items:flex-end;justify-content:flex-start!important;padding:calc(var(--rail) + 14px) 14px}.panels a:nth-child(n+3){align-items:flex-start}.panels a span,.panels a:is(:first-child,:last-child) span{max-width:100%;padding:10px 14px;font-size:clamp(15px,1.25vw,18px);line-height:1.3}
+.panels b{display:block;font-size:1.45em;letter-spacing:-.03em;line-height:1.1}.eight{right:calc(var(--pad) - 24px);bottom:calc(var(--side) - 24px)}
+.crease{display:grid;grid-template-columns:23em 1fr;align-items:center;gap:24px;padding:10px clamp(20px,3vw,44px) 14px}.cap{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.unfold *{transition:none!important}}
+@media(max-width:340px){.unfold{min-height:540px}}

@@ -21,7 +21,10 @@
   <button id="cloth"></button>
   <footer><a id="index" href="#index">Index</a><p id="say" role="status"></p><span id="end" hidden><button id="game">See your game</button><button id="again">Rack again</button></span><button id="sound">Sound on</button></footer>
 </div>
-<main id="page" hidden aria-labelledby="pt"><button id="x" aria-label="Close and go back to the table">×</button><div id="page-in"></div><p class="end"><button id="back">Back to the table</button></p></main>
+<main id="page" data-n="fold" aria-labelledby="pt"><button id="x" aria-label="Close and go back to the table">×</button><div id="page-in"><div class="front"><header><h1 id="pt" tabindex="-1">Preet Jain</h1><p>Software engineer. Extended an agent that cut time to resolve from 3 hours to 15 minutes.</p><nav aria-label="Sections"><a class="hop" href="#projects">Projects</a><a class="hop" href="#work">Work</a><a class="hop" href="#skills">Skills</a><a class="hop" href="#about">About</a><a class="hop" href="#contact">Contact</a></nav></header>
+<div class="unfold"><canvas aria-hidden="true"></canvas><div class="panels"><a class="hop" href="#table"><span><b>The table.</b> Five balls, five sections. Play it.</span></a><a class="hop" href="#about"><span><b>Chess.</b> Second runner-up at the SMCA tournament, in a field of 200+.</span></a><a class="hop" href="#projects" data-item="hexathlon"><span><b>hexathlon.</b> A gym for the small skills behind hex-board trading games.</span></a><a class="hop" href="#about"><span><b>Cricket.</b> Top 25 of 28,000+ in Rajasthan Royals’ SupeRR Selector, season 2.</span></a></div><a class="hop eight" href="#contact" aria-label="Contact"></a></div>
+<div class="crease"><p class="cap" data-folded="Three cushions. A zigzag." data-open="Unfold the table and it was one straight line.">Three cushions. A zigzag.</p><input type="range" min="0" max="1" step="0.01" value="0" aria-label="Fold and unfold"></div></div></div><p class="end"><button id="back">Back to the table</button></p></main>
+<script>try{if(location.hash)document.getElementById("page").hidden=true}catch{}</script>
 <noscript><p>Preet Jain, software engineer. Projects: github.com/PreetMax85</p></noscript>
 <script type="module" src="js/main.js"></script>
 </body>
