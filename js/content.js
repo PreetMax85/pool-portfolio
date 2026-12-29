@@ -85,8 +85,8 @@ const items = {
     groups: [['Full-stack', 'TypeScript, JavaScript, SQL, Python, Node.js, NestJS, Express, Next.js, React, tRPC, GraphQL'],
       ['Agentic AI', 'MCP, agent harnesses, tool calling, RAG, evals, guardrails, Vercel AI SDK, Qdrant'],
       ['Infrastructure', 'PostgreSQL, Redis, Drizzle, AWS (ECS, ECR, CloudWatch), Docker, Kubernetes, CI/CD, Jest, Playwright']] },
-  14: { name: 'Super selector', kind: 'Life', line: 'Top 0.15% of 28,000+ people picking a cricket team.',
-    points: ['Reached the top 25 merit shortlist in Rajasthan Royals’ SupeRR Selector, season 2, out of 28,000+ entrants nationwide.'], stack: [], links: [] },
+  14: { name: 'Super selector', kind: 'Life', line: 'Top 25 of 28,000+ entrants.',
+    points: ['Reached the merit shortlist for picking a cricket team in Rajasthan Royals’ SupeRR Selector, season 2, a nationwide contest.'], stack: [], links: [] },
   15: { name: 'Chess', kind: 'Life', line: 'Pool is chess with worse lighting.',
     points: ['Second runner-up at the SMCA tournament, in a field of 200+.', 'Played at district and state level.'], stack: [], links: [] },
 };
