@@ -1,6 +1,6 @@
 import { Table, R, TICK, trace, assist, turnBalls } from './physics.js';
 import { geometry, scatter } from './layout.js'; import { paintTable, drawTable, C } from './draw.js'; import { MOODS, byHour, after } from './mood.js'; import { newGame, begin, track, mark, turn, tally, paintPoster } from './poster.js'; import { PAINT } from './balls.js';
-import { me, sections } from './content.js'; import { hasLive, mount } from './live.js'; import { play, wake, sound, roll } from './audio.js'; import { WebHaptics } from '../vendor/haptics.js';
+import { me, sections, questions } from './content.js'; import { hasLive, mount } from './live.js'; import { play, wake, sound, roll } from './audio.js'; import { WebHaptics } from '../vendor/haptics.js';
 
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -131,6 +131,9 @@ const next = () => { const q = queue.shift(); if (q) open(q.s, q.at); };
 const link = ([a, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(a)}</a>`;
 const body = b => `${b.role ? `<p class="when">${esc(b.role)}. ${esc(b.when || '')}</p>` : ''}<ul>${b.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>${b.stack.length ? `<p class="stack">${b.stack.map(esc).join(', ')}</p>` : ''}${b.links.length ? `<p class="links">${b.links.map(link).join('')}</p>` : ''}`;
 function html(s) {
+  if (s.ask) return questions.map((b, i) => { const [first, ...rest] = b.answer.split(/(?<=\.) /); return `<section class="ask">${i ? '' : `<header><h2 id="pt" tabindex="-1">${esc(me.name)}</h2><nav>${sections.filter(q => q.id !== 'projects').map(q => `<a href="#${q.id}">${esc(q.name)}</a>`).join('')}<a href="#table">Play the table</a></nav><p>${esc(me.fact)}</p></header>`}
+    <div class="qa"><h3 id="q${i}">${esc(b.question)}</h3><button class="tell" aria-expanded="false" aria-controls="a${i}" aria-describedby="q${i}">Answer</button><div class="a" id="a${i}"><div><p class="first">${esc(first)}</p>${rest.length ? `<p class="rest">${esc(rest.join(' '))}</p>` : ''}</div></div><p class="who"><b>${esc(b.name)}</b>${esc(b.line)}</p></div>
+    <figure data-live="${esc(b.name)}"></figure><details><summary>How it works</summary><div>${body(b)}</div></details></section>`; }).join('');
   if (s.poster) { const q = tally(game), top = self === self.top, files = !!(navigator.canShare && top); return `<h2 id="pt" tabindex="-1">Your game</h2><p class="intro">Drawn the way a coach would. Numbers are where you shot from. Dots are cushions.</p><img id="sheet" alt="Poster of your game: ${q.n} shots, ${q.miss} without a pot, ${q.rails} cushions."><p class="links">${files ? '<button data-share>Share</button>' : ''}${top ? '<a data-save download="my-game.png">Save</a>' : ''}<button data-rack>Rack again</button></p><p class="tip">${top ? '' : 'Press and hold the poster, or right-click it, to save.'}</p>`; }
   if (s.index) return `<h2 id="pt" tabindex="-1" class="small">Everything on the table</h2><nav class="big">${sections.map(q => `<a href="#${q.id}" style="--c:${PAINT[q.n]}"><i></i>${esc(q.name)}</a>`).join('')}</nav><p class="links">${me.links.map(link).join('')}</p>`;
   return `<h2 id="pt" tabindex="-1">${esc(s.title)}</h2>${s.intro ? `<p class="intro">${esc(s.intro)}</p>` : ''}
@@ -138,10 +141,25 @@ function html(s) {
     ${s.groups ? `<dl>${s.groups.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${b.split(/, (?![^(]*\))/).map(x => `<span>${esc(x)}</span>`).join('')}</dd></div>`).join('')}</dl>` : ''}
     ${s.items ? s.items.map((b, i) => s.fold ? `<details${i ? '' : ' open'}><summary><h3>${esc(b.name)}</h3><p>${esc(b.line)}</p></summary><div>${hasLive(b.name) ? `<figure data-live="${esc(b.name)}"></figure>` : ''}<div>${body(b)}</div></div></details>` : `<article><div><h3>${esc(b.name)}</h3><p>${esc(b.line)}</p></div><div>${body(b)}</div></article>`).join('') : ''}`;
 }
-const GAME = { poster: true, id: 'game', n: 'game' }, INDEX = { index: true, id: 'index', n: 0 };
+// The front page keeps its nodes, so a section opened from it returns to the same place, answers and demos as they were.
+let kept = null, keptTop = 0, asked = null, from = false; const theme = c => { document.querySelector('meta[name=theme-color]').content = c; };
+// Break the lines where the heavy weight breaks them, then hold them there: the weight can change and no word jumps.
+function hold(e) {
+  const text = e.textContent; e.style.cssText = 'transition:none;font-weight:800'; e.textContent = text; const n = e.firstChild, lines = []; let top = null;
+  for (const m of text.matchAll(/\S+/g)) { const k = document.createRange(); k.setStart(n, m.index); k.setEnd(n, m.index + m[0].length); const y = k.getClientRects()[0].top; if (top === null || Math.abs(y - top) > 4) { lines.push([]); top = y; } lines.at(-1).push(m[0]); }
+  e.innerHTML = lines.map(l => `<span>${esc(l.join(' '))} </span>`).join(''); e.dataset.held = innerWidth; e.style.fontWeight = ''; e.offsetWidth; e.style.cssText = '';
+}
+const loosen = () => { for (const e of kept ? $('page-in').querySelectorAll('[data-held]') : []) if (+e.dataset.held !== innerWidth) { e.textContent = e.textContent.trim(); delete e.dataset.held; } };
+function tell(b) {
+  const q = b.closest('.qa'), on = !q.classList.contains('told'), h = q.querySelector('h3'), a = q.querySelector('.a'), p = $('page'); hold(h); hold(a.querySelector('.first')); q.offsetWidth; q.classList.toggle('told', on); b.setAttribute('aria-expanded', on); b.textContent = on ? 'Hide answer' : 'Answer'; if (!on) return;
+  const y = h.getBoundingClientRect().top, over = h.getBoundingClientRect().bottom + a.firstElementChild.scrollHeight + 24 - innerHeight; if (over > 0) p.scrollBy({ top: Math.min(over, y - 20), behavior: calm ? 'auto' : 'smooth' });   // bring the answer up, never pushing its question off
+}
+const ASK = { ask: true, id: '', n: 'ask' }, GAME = { poster: true, id: 'game', n: 'game' }, INDEX = { index: true, id: 'index', n: 0 };
 function open(s, at = [v.w / 2, v.h / 2], animate = !calm) {
-  const p = $('page'), was = page; page = { s, at }; p.dataset.n = s.n; $('page-in').innerHTML = html(s); mount($('page-in')); if (s.poster) poster(); $('back').textContent = queue.length ? `Next: ${queue[0].s.name}` : finale() ? 'See your game' : 'Back to the table'; p.hidden = false; p.scrollTop = 0; $('home').inert = true;
-  const r = Math.hypot(Math.max(at[0], v.w - at[0]), Math.max(at[1], v.h - at[1])), done = () => { if (page?.s === s) page.full = true; }; $('pt').focus({ preventScroll: true }); hash('#' + s.id); if (!was) names();
+  const p = $('page'), was = page; if (was?.s.ask) keptTop = p.scrollTop; from = !s.ask && !!was && (was.s.ask || from); if (s.ask || from) animate = false; page = { s, at }; p.dataset.n = s.n;
+  if (s.ask && kept) { $('page-in').replaceChildren(...kept); loosen(); } else { $('page-in').innerHTML = html(s); mount($('page-in')); if (s.ask) kept = [...$('page-in').childNodes]; } theme(s.ask ? '#2f5df0' : MOODS[mood].frame);
+  if (s.poster) poster(); $('x').setAttribute('aria-label', `Close and go back to the ${from ? 'questions' : 'table'}`); $('back').textContent = s.ask ? 'Play the table' : from ? 'Back to the questions' : queue.length ? `Next: ${queue[0].s.name}` : finale() ? 'See your game' : 'Back to the table'; p.hidden = false; p.scrollTop = s.ask ? keptTop : 0; $('home').inert = true;
+  const r = Math.hypot(Math.max(at[0], v.w - at[0]), Math.max(at[1], v.h - at[1])), done = () => { if (page?.s === s) page.full = true; }; (s.ask && asked || $('pt')).focus({ preventScroll: true }); if (s.ask) asked = null; hash(s.id && '#' + s.id); if (!was) names();
   if (animate) { p.animate([{ clipPath: `circle(${R * v.ppm}px at ${at[0]}px ${at[1]}px)` }, { clipPath: `circle(${r + 10}px at ${at[0]}px ${at[1]}px)` }], { duration: 620, easing: 'cubic-bezier(.7,0,.2,1)' }).onfinish = done; play('flood', 1); if (s.n) play('note', NOTE[s.n]); } else done();
 }
 const finale = () => !seen && t.targets.length === 0;
@@ -152,19 +170,22 @@ async function share(b) {
   const n = tally(game).n, text = `I cleared Preet Jain's pool table in ${n} shots. Your turn.`, url = location.href.split('#')[0] + '#beat-' + n;
   try { const blob = await new Promise(r => page.cv.toBlob(r)), files = [new File([blob], 'my-game.png', { type: 'image/png' })]; await navigator.share(navigator.canShare({ files }) ? { files, text: `${text} ${url}` } : { text, url }); } catch (e) { if (e.name !== 'AbortError') b.textContent = 'Press and hold the poster to save'; }
 }
-function close(force) {
-  if (!page) return; if (queue.length && !force) { next(); return; } if (finale() && !force && phase === 'idle') { open(GAME); return; } const p = $('page'), at = page.at, r = Math.hypot(v.w, v.h); queue = []; page = null; play('flood', 0.6); hash(''); $('home').inert = false; poke(1500); say(); names();
+function close(force, table) {
+  if (!page) return; if (from && !table) { open(ASK); return; } const ask = page.s.ask; if (ask) { force = true; keptTop = $('page').scrollTop; } if (queue.length && !force) { next(); return; } if (finale() && !force && phase === 'idle') { open(GAME); return; } const p = $('page'), at = page.at, r = Math.hypot(v.w, v.h); queue = []; page = null; from = false; theme(MOODS[mood].frame); play('flood', 0.6); hash('#table', !ask); $('home').inert = false; poke(1500); say(); names();
   const end = () => { if (!page) { p.hidden = true; stage.focus({ preventScroll: true }); } }; if (calm) return end();
   p.animate([{ clipPath: `circle(${r}px at ${at[0]}px ${at[1]}px)` }, { clipPath: `circle(0px at ${at[0]}px ${at[1]}px)` }], { duration: 420, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' }).onfinish = e => { end(); e.target.cancel(); };
 }
-let own = ''; const hash = h => { own = h; if (location.hash === h) return; try { if (h) location.hash = h; else history.replaceState(null, '', location.pathname + location.search); } catch { /* sandboxed */ } };
-function route(animate) { const id = location.hash.slice(1), dare = id.match(/^beat-(\d{1,3})$/); if (dare) { beat = +dare[1]; own = location.hash; say(); return; } if (location.hash === own) return; own = location.hash; const s = id === 'index' ? INDEX : byId(id); if (s) { queue = []; open(s, undefined, animate); } else if (page) close(true); }
+let own = null; const hash = (h, swap) => { own = h; try { if (location.hash === h) return; if (swap) history.replaceState(null, '', h); else if (h) location.hash = h; else history.replaceState(null, '', location.pathname + location.search); } catch { /* sandboxed */ } };
+function route(animate) { const id = location.hash.slice(1), dare = id.match(/^beat-(\d{1,3})$/); if (dare) { beat = +dare[1]; own = location.hash; say(); return; } if (location.hash === own) return; own = location.hash; const s = !id ? ASK : id === 'index' ? INDEX : byId(id); if (s) { queue = []; open(s, undefined, animate); } else if (page) close(true, true); }
 
-$('back').addEventListener('click', () => close()); $('x').addEventListener('click', () => close(true));
+const spot = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+const toTable = e => { wake(); page.at = spot(e); close(true, true); };
+$('back').addEventListener('click', e => { if (page?.s.ask) toTable(e.currentTarget); else close(); }); $('x').addEventListener('click', () => close(true));
 $('index').addEventListener('click', e => { e.preventDefault(); wake(); if (drag) cancel(); const r = e.currentTarget.getBoundingClientRect(); open(INDEX, [r.left + r.width / 2, r.top + r.height / 2]); });
 $('page-in').addEventListener('click', async e => {
   const a = e.target.closest('.big a'), c = e.target.closest('[data-copy]'); if (a) { e.preventDefault(); const r = a.querySelector('i').getBoundingClientRect(); open(byId(a.hash.slice(1)), [r.left + r.width / 2, r.top + r.height / 2]); }
-  if (e.target.closest('[data-rack]')) { close(true); rack(); } const sh = e.target.closest('[data-share]'); if (sh) share(sh);
+  const b = e.target.closest('.tell'), go = e.target.closest('.ask nav a'); if (b) tell(b); if (go) { e.preventDefault(); if (go.hash === '#table') toTable(go); else { asked = go; open(byId(go.hash.slice(1))); } }
+  if (e.target.closest('[data-rack]')) { close(true, true); rack(); } const sh = e.target.closest('[data-share]'); if (sh) share(sh);
   if (c) { try { await navigator.clipboard.writeText(me.email); c.textContent = 'Copied'; } catch { c.textContent = 'Press and hold the address to copy'; } }
 });
 $('again').addEventListener('click', rack); $('game').addEventListener('click', () => open(GAME)); addEventListener('keydown', e => { if (e.key === 'Escape' && page) close(true); });
@@ -181,5 +202,5 @@ function split() { const h = document.querySelector('h1'), size = parseFloat(get
 
 $('names').innerHTML = sections.map(s => `<span data-n="${s.n}">${esc(s.name)}</span>`).join('');
 try { await Promise.race([document.fonts.load('800 40px "Schibsted Grotesk"'), new Promise(r => setTimeout(r, 1200))]); } catch { /* fallback font */ }
-layout(); split(); v.w = 0; layout(); demo = performance.now() + 700; say(); addEventListener('resize', layout); document.addEventListener('visibilitychange', () => roll(0)); addEventListener('hashchange', () => route(!calm)); route(false); requestAnimationFrame(frame); document.body.classList.add('ready');
+layout(); split(); v.w = 0; layout(); demo = performance.now() + 700; say(); addEventListener('resize', () => { layout(); loosen(); }); document.addEventListener('visibilitychange', () => roll(0)); addEventListener('hashchange', () => route(!calm)); route(false); requestAnimationFrame(frame); document.body.classList.add('ready');
 window.pool = { names, get s() { return { game, mood, phase, page: page?.s.id, aim, touched, left: t.targets.map(b => b.n), t, v }; }, strike };
