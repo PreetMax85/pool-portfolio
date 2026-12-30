@@ -32,8 +32,9 @@ test('matches textbook pool', () => {
 });
 test('aim assist only leans when nearly right', () => { const t = table('iPhone'), p = pots(t)[0]; assert(Math.abs(wrap(assist(t, p.angle + 0.012) - p.angle)) < 0.004); assert.equal(assist(new Table(t.geo, [t.balls[0]]), 1), 1); });
 test('the trick rack: one straight, hard shot pots all five', async () => {
-  for (const s of ['small phone', 'iPhone', 'tall Android', 'laptop', 'monitor']) {
-    const { geo } = geometry(...SCREENS[s]), f = await trick(geo, 6000); assert(f, `${s}: no setup found`);
+  const more = { 'small window': [790, 613, 34], 'squarer window': [900, 650, 34], 'side panel': [1000, 700, 34], 'old iPad': [1024, 768, 34], 'half screen': [1200, 796, 34], 'squarish window': [1000, 900, 34] };
+  for (const s of ['small phone', 'iPhone', 'tall Android', 'phone sideways', 'tablet', 'laptop', 'monitor', 'pane', ...Object.keys(more)]) {
+    const { geo } = geometry(...(SCREENS[s] || more[s])), f = await trick(geo, 6000); assert(f, `${s}: no setup found`);
     for (const off of [-0.004, 0, 0.004]) { const t = new Table(geo, f()); t.shoot((geo.tall ? -Math.PI / 2 : 0) + off, 1); run(t); assert.equal(t.targets.length, 0, s); }
   }
 });

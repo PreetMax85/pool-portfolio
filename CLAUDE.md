@@ -12,8 +12,9 @@ Preet Jain's portfolio, played as a game of pool. Read `DECISIONS.md` before cha
 - Don't start a local server unless Preet asks. The checks below read files from disk.
 
 ## Checks
-- `npm test`: physics and sounds.
-- `node tools/labels.cjs`: label placement on 7,500 random layouts. `bad`, `ctrl` and `off` must be 0; `pair` and `ball` at most a few.
+- `npm test`: physics, sounds and songs.
+- `node tools/labels.cjs`: label placement on 7,500 random layouts. `bad`, `ctrl` and `off` must be 0; `pair` and `ball` at most a few. It also checks the demo's drag marker, which must say `all clear`.
+- `node tools/music.cjs`: renders all five songs and checks for clipping, gaps, ticks and uneven loudness. Must end in `ok`.
 - `node tools/shot.cjs`: a touch shot at 48 kHz. Saves screenshots to the temp folder; look at them.
 - The `tools/` checks need Playwright and Chromium, which Claude's cloud sessions already have.
 

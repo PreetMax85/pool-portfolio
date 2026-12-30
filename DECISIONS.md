@@ -58,13 +58,14 @@ v0 is still in the first commit.
 | 5 to 9 | Sage | Morning sun through a window |
 | 9 to 17 | Spruce | Plain day |
 | 17 to 21 | Burgundy | Low sun through blinds |
-| 21 to 5 | Midnight | One lamp over the table |
+| 21 to 5 | Midnight | One lamp in a dark violet room |
 
 - Preet approved cloths that follow the clock. Claude chose the colours and hours. *(Both)*
 - The idea comes from *The Hustler*, which describes how a poolroom changes through the day.
 - Cloths switch and never blend, because in-between colours looked muddy on a site we studied.
 - Tapping the cloth's name changes it. A popup with cloths and music was tried and removed: visitors don't choose the music. Camel and Slate were tried and dropped. *(Preet)*
 - Burgundy, the longest name, stays on the top row on narrow phones. *(Preet spotted it)*
+- Midnight was navy and felt too close to the rest. It is now violet, with one hard-edged circle of light. The 8 ball gets a thin outline there so it doesn't vanish. *(Preet asked for a bigger difference; Claude chose violet)*
 - **Black** is a fifth cloth, only for someone who clears the table in one shot. *(Claude. Preet likes it, but wants a more creative prize)*
 
 ## Playing
@@ -78,8 +79,10 @@ v0 is still in the first commit.
 | A stretchy band runs from the × to a disc under the thumb | You can see where you started and how hard you're pulling. It bends, wobbles, and turns yellow at full power. Preet pointed to Ultrapool's marker and asked for more life; Claude drew this one | Both |
 | The opening balls are spread out and harder to pot | Preet found the old start too easy. Only Projects is a simple shot | Both |
 | Several balls in one shot open their pages one after another | The × used to throw away the waiting pages | Both |
-| A page starts to open about a second after the drop | At half a second it felt rushed, and the sounds piled up | Preet |
-| **The trick rack:** after a cleared table, "Rack again" sets up a cluster that one straight, hard shot can clear. A miss resets it | Preet wanted potting all five in one shot to be possible, with a surprise. From the opening layout the best of 7,200 simulated shots potted three. The setups in `js/trick.js` depend on the physics, so **changing friction or bounce means finding them again** | Both |
+| A page starts to open 0.75 s after the drop, and takes 0.8 s | Half a second felt rushed and the sounds piled up. 0.9 s, then 0.95 s to open, felt a tiny bit slow | Preet |
+| "Drag anywhere to shoot" comes back after every shot | After the first shot the table went quiet, and a miss left people with nothing to go on | Preet |
+| The demo's drag marker finds its own clear spot | At a fixed spot its thumb covered the words in small windows. `tools/labels.cjs` checks it on 84 window sizes | Both |
+| **The trick rack:** after a cleared table, "Rack again" sets up a cluster that one straight, hard shot can clear. A miss resets it | Preet wanted potting all five in one shot to be possible, with a surprise. From the opening layout the best of 7,200 simulated shots potted three. It works in every window shape: 3,676 of 3,683 random windows, and the misses are almost perfectly square. The setups in `js/trick.js` depend on the physics, so **changing friction or bounce means finding them again** | Both |
 | Tap a ball or its name to open its section | People tap things, and a tap used to do nothing. A drag from the same spot still shoots. On touch the target is 44px wide, because a ball is only about 20px. A mouse shows a pointer over anything you can open | Claude |
 | A tapped ball stays on the table | Nothing was potted, so the score and poster don't change, and you can still play for it | Claude |
 | Everything but the table disappears while aiming | The shot is the only thing that matters then. The name stays as a faint print | Preet |
@@ -114,7 +117,11 @@ There are no scroll effects. Our research found they put some hiring reviewers o
 - **The bug to remember:** it was silent on most devices, because the echo only worked at 44.1 kHz and most run at 48 kHz. Always test at 48.
 - **Balls: "Softer". Cushion: "Thud and cloth".** Preet picked both by ear. Claude shaped the ball sound to match real recordings on Freesound, by measuring them; no recording is used on the site. *(Preet)*
 - **A drop, then a whoosh, then a note, never together.** *(Preet)*
-- **Lounge music plays from the first touch**, because browsers block sound before it. Bass, electric piano and vibraphone, made in code, never the same twice. No drums, brushes, shaker or pool sounds: Preet found they felt off. "Sound off" stops it. *(Preet)*
+- **Lounge music plays from the first touch**, because browsers block sound before it. "Sound off" stops it, and has a speaker icon beside it. *(Preet)*
+- **Five written songs, in order, on repeat:** an easy swing, a light bossa, a slow ballad, a warm soul groove and a small waltz, about 11 minutes in all. Each has an opening, quiet and full parts, and an ending. Before this, one random loop played forever and felt like a single tune. *(Preet asked for the playlist; Claude wrote the songs. **Waiting for Preet's ears**)*
+- **No vibraphone.** It twitched in Preet's ear. Its high tick and the volume wobble are both gone: every note starts softly and only fades, and a test checks that. The loudest moment of the top end is 12 dB softer than before. *(Preet)*
+- **No drums, brushes, shaker or pool sounds** in the music: Preet found they felt off. *(Preet)*
+- **All five songs keep to one or two sharps**, so each section's soft note fits whatever is playing. *(Claude)*
 - **Claude can't hear.** Every sound was judged by measurement, then by Preet's ears.
 
 ## Labels
@@ -158,7 +165,11 @@ Share, Save and "beat my score" links need the site's own address, so they don't
 ## Not done yet
 
 - **ConnectWise story:** needs Preet's words and photos. Preet is happy with the entry as it is for now.
-- **Fresh eyes:** a new session should review the whole thing before it goes further. *(Preet)*
+- **Fresh eyes, done 30 December.** What the review found and nobody has decided on yet *(Claude)*:
+  - The home page and the Index give a busy recruiter no facts. The Index is five words, with half a laptop screen empty.
+  - Skills is the weakest page: a huge title, tiny "where used" notes, and Python with nothing under it.
+  - On very tall or ultrawide windows, copying the demo can miss: 89 of 1,197 shapes tried. Phones, tablets and common laptops are fine.
+- **Music:** Preet has to listen before it is final.
 - **Table direction on a laptop:** Preet asked whether it should stand upright, as on a phone. Not decided. Claude would keep it sideways: upright, it would fill under a third of the screen.
 - **A better one-shot prize** than the black cloth. *(Preet)*
 - **Resume and older portfolio:** Preet will share them once the site is done.

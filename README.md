@@ -10,7 +10,7 @@ A portfolio you play. The whole screen is a pool table. Pot one of five balls an
 Plain HTML, CSS and ES modules. No build step.
 
     npm start      # any static server works
-    npm test       # physics, and the opening shot on eight screen shapes
+    npm test       # physics, sounds, songs, and the trick shot on 14 screen shapes
 
 | File | What it holds |
 | --- | --- |
@@ -21,7 +21,8 @@ Plain HTML, CSS and ES modules. No build step.
 | `js/audio.js` | Every sound, synthesised. No audio files. |
 | `js/live.js` | The working model inside each project, built from that repo's rules |
 | `js/objects.js` | What each ball turns into, the flight, and an object for each project |
-| `js/room.js` | The lounge music, also made in code |
+| `js/songs.js` | The five lounge songs, written as notes and chords |
+| `js/room.js` | The instruments that play them, also made in code |
 | `js/trick.js` | The one-shot trick rack. Depends on the numbers in `physics.js` |
 | `js/mood.js` | Four cloths that follow the visitor's clock, and one to win |
 | `js/poster.js` | Records a game and draws it as a poster |

@@ -44,7 +44,7 @@ export function drawTable(cv, v, t, s) {                   // everything that mo
     if (a.pull > 0.005) { g.strokeStyle = hot ? HOT : CREAM; g.lineWidth = lw * (hot ? 1.25 : 1); g.beginPath(); hot ? g.arc(X(c.x), Y(c.y), q, 0, TAU) : g.arc(X(c.x), Y(c.y), q, from - a.pull * Math.PI, from + a.pull * Math.PI); g.stroke(); }
   }
   for (const b of live) { const z = b.on ? 1 : 0.35 + 0.65 * b.sink, size = Math.ceil((r * 2) * d) + 2, k = size / d * z; g.globalAlpha = b.on ? 1 : Math.min(1, b.sink * 1.6); g.drawImage(sprite(b, size), X(b.x) - k / 2, Y(b.y) - k / 2, k, k); } g.globalAlpha = 1;
-  if (C.name === 'Black') for (const b of live) if (b.n === 8 && b.on) { g.strokeStyle = CREAM; g.globalAlpha = 0.55; g.lineWidth = 1.5; g.beginPath(); g.arc(X(b.x), Y(b.y), r - 0.5, 0, TAU); g.stroke(); g.globalAlpha = 1; }   // or the 8 would vanish
+  if (C.name === 'Black' || C.name === 'Midnight') for (const b of live) if (b.n === 8 && b.on) { g.strokeStyle = CREAM; g.globalAlpha = 0.55; g.lineWidth = 1.5; g.beginPath(); g.arc(X(b.x), Y(b.y), r - 0.5, 0, TAU); g.stroke(); g.globalAlpha = 1; }   // or the 8 would vanish
   if (a && a.stick > 0) {                                   // the cue
     const q = r + Math.max(9, r * 0.85) + Math.max(5, r * 0.4), o = a.lunge ? r + 1 : q + a.pull * r * 3.2, L = Math.max(w, h) * 0.62; g.save(); g.globalAlpha = a.stick; g.translate(X(c.x), Y(c.y)); g.rotate(a.angle + Math.PI);
     const seg = (x0, x1, col, dy = 0) => { const y = x => r * (0.2 + 0.3 * x / L); g.fillStyle = col; g.beginPath(); g.moveTo(o + x0, -y(x0) + dy); g.lineTo(o + x1, -y(x1) + dy); g.lineTo(o + x1, y(x1) + dy); g.lineTo(o + x0, y(x0) + dy); g.fill(); };

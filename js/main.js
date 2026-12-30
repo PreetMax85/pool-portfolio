@@ -25,7 +25,7 @@ function rack(balls) { set = balls || null; t = new Table(v.geo, set ? set() : s
 // After a cleared table the next rack is the trick: one shot can pot all five. A miss sets it up again. It is worked out while the visitor reads.
 let set = null, ready5 = null; const prepare = () => { ready5 = trick(v.geo).then(f => f && { f, geo: v.geo }).catch(() => null); }, again = async () => { if (!ready5) prepare(); const k = won ? null : await Promise.race([ready5, new Promise(r => setTimeout(r, 1500))]); won = false; rack(k?.geo === v.geo ? k.f : null); };
 let won = false; const one = () => t.targets.length === 0 && game.shots.length === 1;
-const say = text => { const e = $('say'); if (text === undefined) text = t.targets.length === 0 ? '' : touched ? '' : set ? 'One shot can clear this' : beat ? `Your friend took ${beat}. Drag to shoot` : 'Drag anywhere to shoot'; if (e.textContent !== text) { e.textContent = text; if (phase === 'idle' && !drag) queueMicrotask(names); } $('end').hidden = t.targets.length > 0 || phase !== 'idle' || queue.length > 0 || (one() && !seen); };
+const say = text => { const e = $('say'); if (text === undefined) text = t.targets.length === 0 ? '' : set ? 'One shot can clear this' : touched ? 'Drag anywhere to shoot' : beat ? `Your friend took ${beat}. Drag to shoot` : 'Drag anywhere to shoot'; if (e.textContent !== text) { e.textContent = text; if (phase === 'idle' && !drag) queueMicrotask(names); } $('end').hidden = t.targets.length > 0 || phase !== 'idle' || queue.length > 0 || (one() && !seen); };
 
 // Section names sit beside their balls when nothing is happening, on whichever side has room.
 function names() {
@@ -41,7 +41,7 @@ function names() {
     e.style.transform = best.n ? `translateY(${way * best.n * 17}px)` : ''; controls.push(best.p);
   } spots = controls;
   const taken = [...controls, ...balls, ...v.geo.pockets.map(p => disc(X(p.x), Y(p.y), p.r * v.ppm + 2))];
-  if (!touched) { const h = trace(t, aimAt()), [[x0, y0], [x1, y1]] = h.path, b = h.ball || t.cue; for (let i = 0; i <= 15; i++) { taken.push(disc(X(x0 + (x1 - x0) * i / 15), Y(y0 + (y1 - y0) * i / 15), i > 13 ? r : 6)); if (h.ball && i < 12) taken.push(disc(X(b.x + h.ox * i * 0.03), Y(b.y + h.oy * i * 0.03), 6), disc(X(x1 + h.cx * i * 0.02), Y(y1 + h.cy * i * 0.02), 6)); } }
+  const path = []; if (!touched) { const h = trace(t, aimAt()), [[x0, y0], [x1, y1]] = h.path, b = h.ball || t.cue; for (let i = 0; i <= 15; i++) { path.push(disc(X(x0 + (x1 - x0) * i / 15), Y(y0 + (y1 - y0) * i / 15), i > 13 ? r : 6)); taken.push(path.at(-1)); if (h.ball && i < 12) taken.push(disc(X(b.x + h.ox * i * 0.03), Y(b.y + h.oy * i * 0.03), 6), disc(X(x1 + h.cx * i * 0.02), Y(y1 + h.cy * i * 0.02), 6)); } }
   // Try 16 directions at growing distances and take the first with nothing in the way. If a ball is truly boxed in, its name goes on a plate in the ball's own colour.
   for (const s of sections) {
     const e = box.querySelector(`[data-n="${s.n}"]`), b = live.find(b => b.n === s.n); e.hidden = !b; if (!b) continue; const w = e.offsetWidth, h = e.offsetHeight, x = X(b.x), y = Y(b.y); let best = null;
@@ -52,6 +52,7 @@ function names() {
     }
     e.classList.toggle('plate', best.hit > 0); e.style.setProperty('--c', PAINT[s.n]); e.style.setProperty('--t', s.n === 1 || s.n === 5 ? '#17171b' : '#fff7e6'); e.style.transform = `translate(${best.p[0].toFixed(1)}px,${best.p[1].toFixed(1)}px)`; taken.push(best.p);
   }
+  if (!touched && !set) clearSpot([...controls, ...ink, ...[...box.children].map(e => { const m = new DOMMatrix(e.style.transform); return [m.e, m.f, m.e + e.offsetWidth, m.f + e.offsetHeight]; })], path);
 }
 const SIDES = Array.from({ length: 16 }, (_, i) => { const a = Math.PI / 2 - i * Math.PI / 8, x = Math.cos(a), y = Math.sin(a), k = Math.max(Math.abs(x), Math.abs(y)); return [x / k, y / k, [0, 3, 4, 3, 1, 3, 4, 3, 2, 3, 4, 3, 1, 3, 4, 3][i]]; });
 // Where the printed name really has ink: one box per letter, not one box around everything, so names can use the gaps.
@@ -134,9 +135,21 @@ function look(now, hint) {                                  // what the aiming o
   }
   return null;
 }
+// Where the demo's drag starts: as near as possible to a good spot, and never over a word, a ball, the cue or the aiming line at any point of the pull.
+let clear = [0, 0]; function clearSpot(words, line) {
+  const a = aimAt(), l = 0.72 * FULL() * 0.72, size = coarse ? 30 : 20, r = R * v.ppm, dx = Math.cos(a), dy = Math.sin(a), X = x => v.w / 2 + x * v.ppm, Y = y => v.h / 2 + y * v.ppm, cx = X(t.cue.x), cy = Y(t.cue.y);
+  const home = [X((v.geo.tall ? 0.7 : -0.02) * v.geo.hx), Y((v.geo.tall ? 0.44 : 0.5) * v.geo.hy)], box = (p, x, y) => Math.hypot(Math.max(p[0] - x, 0, x - p[2]), Math.max(p[1] - y, 0, y - p[3]));
+  const things = [...words, ...line, ...t.balls.filter(b => b.on).map(b => [X(b.x) - r, Y(b.y) - r, X(b.x) + r, Y(b.y) + r]), [cx - r * 2.2, cy - r * 2.2, cx + r * 2.2, cy + r * 2.2]]; for (let q = r * 2; q < Math.min(reach(a, 0.72) + r * 6, l + r * 14); q += r) things.push([cx - dx * q - 4, cy - dy * q - 4, cx - dx * q + 4, cy - dy * q + 4]);
+  const spots = []; for (let y = v.rim + 24; y < v.h - v.rim - 24; y += 8) for (let x = v.rim + 24; x < v.w - v.rim - 24; x += 8) spots.push([Math.hypot(x - home[0], y - home[1]), x, y]); spots.sort((a, b) => a[0] - b[0]);
+  let best = null; for (const [, x, y] of spots) {
+    const ex = x - dx * l, ey = y - dy * l; let hit = Math.max(0, v.rim + size - ex, ex - v.w + v.rim + size, v.rim + size - ey, ey - v.h + v.rim + size);
+    for (let i = 0; i <= 5; i++) { const px = x - dx * l * i / 5, py = y - dy * l * i / 5, need = (i ? size : 24) + 5; for (const p of things) hit += Math.max(0, need - box(p, px, py)); }
+    if (!best || hit < best.hit) best = { hit, x, y }; if (!hit) break;
+  } clear = [best.x, best.y];
+}
 // The marker under the thumb (drawn by grip() in draw.js), for a real drag and for the demo. The middle of the band is a weight on a spring.
 let band = null, show = null; function gripNow(now, dt, hint) {
-  if (hint && show) { const { a, pull, al } = show, l = pull * FULL() * 0.72; const x0 = v.w / 2 + (v.geo.tall ? 0.7 : -0.02) * v.geo.hx * v.ppm, y0 = v.h / 2 + (v.geo.tall ? 0.44 : v.h < 520 ? 0.3 : 0.6) * v.geo.hy * v.ppm, x = x0 - Math.cos(a) * l, y = y0 - Math.sin(a) * l; return { x0, y0, x, y, cx: (x + x0) / 2, cy: (y + y0) / 2, pull, al: al * 0.9, age: 1, spin: calm ? 0 : now / 1600, size: coarse ? 30 : 20, calm }; }
+  if (hint && show) { const { a, pull, al } = show, l = pull * FULL() * 0.72; const [x0, y0] = clear, x = x0 - Math.cos(a) * l, y = y0 - Math.sin(a) * l; return { x0, y0, x, y, cx: (x + x0) / 2, cy: (y + y0) / 2, pull, al: al * 0.9, age: 1, spin: calm ? 0 : now / 1600, size: coarse ? 30 : 20, calm }; }
   if (drag && (drag.far || !drag.tap) && band?.of !== drag) band = { of: drag, x0: drag.x0, y0: drag.y0, cx: drag.x, cy: drag.y, vx: 0, vy: 0, age: calm ? 1 : 0, spin: 0, al: 1, pull: 0, size: drag.touch ? 30 : 20, calm };
   const h = band; if (!h) return null; const s = Math.min(0.03, dt); h.age += dt; poke();
   if (h.of === drag) { h.x = drag.x; h.y = drag.y; h.pull = aim?.pull || 0; h.spin += calm ? 0 : s * (0.6 + h.pull * 4); }
@@ -146,7 +159,7 @@ let band = null, show = null; function gripNow(now, dt, hint) {
 }
 function pot(e) {
   play('pot', 1, side(e.x)); buzz(e.b.n ? [30, 40, 30] : 12); fx.push({ x: e.x, y: e.y, r: 0.16, k: 0, c: PAINT[e.b.n] }); if (!e.b.n) { scratch = true; return; } music?.duck(2.2); if (t.targets.length === 0) prepare(); if (set && !one()) return;
-  queue.push({ s: byBall(e.b.n), at: [v.w / 2 + e.x * v.ppm, v.h / 2 + e.y * v.ppm], ball: 'potted' }); if (!page) { if (queue.length === 1) first = performance.now(); due(900); }
+  queue.push({ s: byBall(e.b.n), at: [v.w / 2 + e.x * v.ppm, v.h / 2 + e.y * v.ppm], ball: 'potted' }); if (!page) { if (queue.length === 1) first = performance.now(); due(750); }
 }
 const FACTS = ['Cue chalk has no chalk in it.', 'Old celluloid balls could explode.', 'Cloth is green to look like grass.', 'The tip touches for 1/1000 of a second.'];
 // The name gives way under a ball: letters go light and faint while it is there, then recover. Nothing moves. The white ball would vanish on them otherwise.
@@ -185,7 +198,7 @@ const onward = () => page?.read && !page.s.index ? sections[sections.indexOf(pag
 function open(s, at = [v.w / 2, v.h / 2], animate = !calm, read = !!s.index, ball = null) { music?.behind(true);
   land?.(); const p = $('page'), was = page; page = { s, at, read }; const on = onward(); p.dataset.n = s.n; $('page-in').innerHTML = html(s); mount($('page-in')); if (s.poster) poster(); $('back').textContent = on ? on.index ? 'Back to the Index' : `Next: ${on.name}` : queue.length ? `Next: ${queue[0].s.name}` : finale() ? 'See your game' : 'Back to the table'; p.hidden = false; p.scrollTop = 0; $('home').inert = true;
   const r = Math.hypot(Math.max(at[0], v.w - at[0]), Math.max(at[1], v.h - at[1])), done = () => { if (page?.s === s) page.full = true; }; hash('#' + s.id); $('pt').focus({ preventScroll: true }); if (!was) names();
-  const pace = ball === 'potted' ? 950 : 700; $('x').setAttribute('aria-label', queue.length ? `Close, then open ${queue[0].s.name}` : 'Close and go back to the table'); if (calm && !was) p.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' }); if (calm && ball) { play('flood', 0.7); if (s.n) setTimeout(() => { if (page?.s === s) play('note', NOTE[s.n]); }, 500); }   // less motion still means a fade, the pause and the sounds
+  const pace = ball === 'potted' ? 800 : 700; $('x').setAttribute('aria-label', queue.length ? `Close, then open ${queue[0].s.name}` : 'Close and go back to the table'); if (calm && !was) p.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' }); if (calm && ball) { play('flood', 0.7); if (s.n) setTimeout(() => { if (page?.s === s) play('note', NOTE[s.n]); }, 500); }   // less motion still means a fade, the pause and the sounds
   if (animate) { p.animate([{ clipPath: `circle(${R * v.ppm}px at ${at[0]}px ${at[1]}px)` }, { clipPath: `circle(${r + 10}px at ${at[0]}px ${at[1]}px)` }], { duration: pace, easing: 'cubic-bezier(.6,0,.25,1)' }).onfinish = done; const slot = ball && document.querySelector('[data-land]'); play('flood', 0.7); if (s.n) setTimeout(() => { if (page?.s === s) play('note', NOTE[s.n]); }, slot ? pace + 110 : pace * 0.8); if (slot) land = fly($('fly'), s.n, { x: at[0], y: at[1], r: R * v.ppm, potted: ball === 'potted' }, slot, pace + 150); } else done();
 }
 // Where the × would sit on the text, a plain strip slides in behind it as soon as the page scrolls.
@@ -243,8 +256,8 @@ $('page-in').addEventListener('click', async e => {
   if (c) { try { await navigator.clipboard.writeText(me.email); c.textContent = 'Copied'; } catch { c.textContent = 'Press and hold the address to copy'; } }
 });
 $('again').addEventListener('click', again); $('game').addEventListener('click', () => open(GAME)); addEventListener('keydown', e => { if (e.key === 'Escape' && page) close(!queue.length); });
-const setSound = on => { sound.on = on; $('sound').textContent = on ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', on); try { localStorage.setItem('pool.sound', JSON.stringify(on)); } catch { /* private mode */ } };
-$('sound').addEventListener('click', () => { wake(); setSound(!sound.on); }); let quiet = false; try { quiet = localStorage.getItem('pool.sound') === 'false'; } catch { /* private mode */ } setSound(!quiet);
+const setSound = on => { sound.on = on; $('sound').innerHTML = `<svg viewBox="0 0 20 16" aria-hidden="true"><path d="M1 5.2h3.4L9 1.4v13.2L4.4 10.8H1z"/><path d="${on ? 'M12 5.2a4 4 0 0 1 0 5.6M14.6 2.6a7.6 7.6 0 0 1 0 10.8' : 'M12.6 5.4l5.2 5.2M17.8 5.4l-5.2 5.2'}"/></svg>${on ? 'Sound on' : 'Sound off'}`; $('sound').setAttribute('aria-pressed', on); try { localStorage.setItem('pool.sound', JSON.stringify(on)); } catch { /* private mode */ } };
+$('sound').addEventListener('click', () => { wake(); setSound(!sound.on); names(); }); let quiet = false; try { quiet = localStorage.getItem('pool.sound') === 'false'; } catch { /* private mode */ } setSound(!quiet);
 
 // the cloth follows the clock until someone taps its name
 let mood = '', picked = false, black = false; try { black = localStorage.getItem('pool.black') === '1'; } catch { /* private mode */ } function setMood(k) {
@@ -259,4 +272,4 @@ function split() { const h = document.querySelector('h1'), size = parseFloat(get
 $('names').innerHTML = sections.map(s => `<span data-n="${s.n}">${esc(s.name)}</span>`).join('');
 try { await Promise.race([document.fonts.load('800 40px "Schibsted Grotesk"'), new Promise(r => setTimeout(r, 1200))]); } catch { /* fallback font */ }
 layout(); split(); v.w = 0; layout(); demo = performance.now() + 700; say(); addEventListener('resize', () => { layout(); loosen(); }); document.addEventListener('visibilitychange', () => { roll(0); music?.play(!document.hidden); }); addEventListener('hashchange', () => route(!calm)); route(false); requestAnimationFrame(frame); document.body.classList.add('ready');
-window.pool = { names, get s() { return { game, mood, phase, page: page?.s.id, aim, touched, left: t.targets.map(b => b.n), t, v }; }, strike, again };
+window.pool = { names, get s() { return { clear, line: aimAt(), full: FULL(), coarse,  game, mood, phase, page: page?.s.id, aim, touched, left: t.targets.map(b => b.n), t, v }; }, strike, again };
