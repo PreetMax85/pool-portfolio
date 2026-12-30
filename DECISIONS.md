@@ -41,7 +41,7 @@ v0 is still in the first commit.
 | Projects becomes a ₹ coin, Work a clock, About a chess medal, Contact the @ in the email address | Each comes from a fact already on the site. The clock winds back from 3 hours to 15 minutes, beside ConnectWise | Claude |
 | Skills only gets the colour flood | A bolt said nothing about Preet, and a three-pin socket looked like a bowling ball. A plain flood beats a weak trick | Claude |
 | The ball's colour floods the page | Links the shot to what it opened, so each section is a poster | Claude |
-| Home line: "Software engineer. Generalist by heart and mind." | Preet's own words. The 3 hours to 15 minutes claim stays on the Work page and off the home page | Preet |
+| Home line: just "Software engineer." | "Generalist by heart and mind" felt cliché. A second line may come later, if Preet finds one that sounds right. The 3 hours to 15 minutes claim stays on the Work page and off the home page | Preet |
 | Page titles such as "Things I built" and "Your break" | Plain, with a little pool in them. Claude wrote these, so rewrite any that don't sound like Preet | Claude |
 | Projects, Work and About have small titles | The object lands on the first screen instead of below a huge title | Claude |
 | ConnectWise comes before Elex Exchange, and Chess before Education | So the clock and the medal are on screen when the ball lands. The dates still show which job is newer | Claude |
