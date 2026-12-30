@@ -44,6 +44,7 @@ export function drawTable(cv, v, t, s) {                   // everything that mo
     if (a.pull > 0.005) { g.strokeStyle = hot ? HOT : CREAM; g.lineWidth = lw * (hot ? 1.25 : 1); g.beginPath(); hot ? g.arc(X(c.x), Y(c.y), q, 0, TAU) : g.arc(X(c.x), Y(c.y), q, from - a.pull * Math.PI, from + a.pull * Math.PI); g.stroke(); }
   }
   for (const b of live) { const z = b.on ? 1 : 0.35 + 0.65 * b.sink, size = Math.ceil((r * 2) * d) + 2, k = size / d * z; g.globalAlpha = b.on ? 1 : Math.min(1, b.sink * 1.6); g.drawImage(sprite(b, size), X(b.x) - k / 2, Y(b.y) - k / 2, k, k); } g.globalAlpha = 1;
+  if (C.name === 'Black') for (const b of live) if (b.n === 8 && b.on) { g.strokeStyle = CREAM; g.globalAlpha = 0.55; g.lineWidth = 1.5; g.beginPath(); g.arc(X(b.x), Y(b.y), r - 0.5, 0, TAU); g.stroke(); g.globalAlpha = 1; }   // or the 8 would vanish
   if (a && a.stick > 0) {                                   // the cue
     const q = r + Math.max(9, r * 0.85) + Math.max(5, r * 0.4), o = a.lunge ? r + 1 : q + a.pull * r * 3.2, L = Math.max(w, h) * 0.62; g.save(); g.globalAlpha = a.stick; g.translate(X(c.x), Y(c.y)); g.rotate(a.angle + Math.PI);
     const seg = (x0, x1, col, dy = 0) => { const y = x => r * (0.2 + 0.3 * x / L); g.fillStyle = col; g.beginPath(); g.moveTo(o + x0, -y(x0) + dy); g.lineTo(o + x1, -y(x1) + dy); g.lineTo(o + x1, y(x1) + dy); g.lineTo(o + x0, y(x0) + dy); g.fill(); };
@@ -54,8 +55,27 @@ export function drawTable(cv, v, t, s) {                   // everything that mo
     if (!a.fade) cue(); else for (let i = 0; i < 14; i++) { g.save(); g.beginPath(); g.rect(o + a.fade * i / 14, -r * 4, a.fade / 14, r * 8); g.clip(); g.globalAlpha = 1 - i / 14; cue(); g.restore(); }   // the demo's cue is a ghost: it fades out before it reaches any text
     g.restore();
   }
-  if (a && a.finger) {                                      // where the thumb is, or where the hint says to put it
-    const [x, y, x0, y0, al] = a.finger; g.globalAlpha = al; g.strokeStyle = CREAM; g.lineCap = 'round'; g.lineWidth = 2; g.setLineDash([1, 7]); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x, y); g.stroke(); g.setLineDash([]); g.fillStyle = 'rgba(255,247,230,.25)'; g.beginPath(); g.arc(x, y, 22, 0, TAU); g.fill(); g.lineWidth = 2; g.stroke(); g.globalAlpha = 1;
-  }
+  if (s.grip) grip(g, s.grip);
   for (const f of s.fx) if (f.sight) { g.globalAlpha = 1 - f.k; g.fillStyle = HOT; g.beginPath(); g.arc(...f.sight, 5.5 - f.k * 2, 0, TAU); g.fill(); } else { g.globalAlpha = 1 - f.k; g.strokeStyle = f.c || CREAM; g.lineWidth = 3 * (1 - f.k) + 0.5; g.beginPath(); g.arc(X(f.x), Y(f.y), f.r * ppm * (0.4 + f.k), 0, TAU); g.stroke(); } g.globalAlpha = 1;
+}
+// What the hand is holding. A dashed ring with a × marks where the drag began: let go inside it to cancel. A band stretches from it to
+// the thumb. It lags and wobbles like elastic, the ring turns faster with power, and at full power everything goes yellow and trembles.
+const DEAD = 22, back = k => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
+function grip(g, h) {
+  const full = h.pull >= 1, col = full ? HOT : CREAM, dx = h.x - h.x0, dy = h.y - h.y0, l = Math.hypot(dx, dy), pop = back(Math.min(1, h.age / 0.24)), out = h.out || 0, shake = full && !h.calm ? Math.sin(h.age * 85) * 0.9 : 0;
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.translate(h.x0, h.y0); const see = h.al * (1 - out);
+  // ring and ×: the × grows when letting go would cancel, and the ring bursts when the shot goes
+  const Q = Math.max(0, DEAD * pop * (h.shot ? 1 + out * 0.9 : 1 - out * 0.7)), z = Q * (l < DEAD && !h.shot ? 0.42 : 0.26); g.globalAlpha = see; g.strokeStyle = col; g.lineWidth = 2.5;
+  g.save(); g.rotate(h.spin); g.setLineDash([Q * TAU / 8 * 0.56, Q * TAU / 8 * 0.44]); g.beginPath(); g.arc(0, 0, Q, 0, TAU); g.stroke(); g.restore(); g.setLineDash([]);
+  if (!h.shot) { g.lineWidth = l < DEAD ? 3 : 2.5; g.beginPath(); g.moveTo(-z, -z); g.lineTo(z, z); g.moveTo(z, -z); g.lineTo(-z, z); g.stroke(); }
+  // band: on release its far end flies back into the ring
+  const k = h.shot ? Math.max(0, 1 - out * 2.4) : 1, ex = dx * k, ey = dy * k, mx = (h.cx - h.x0) * k, my = (h.cy - h.y0) * k, end = Math.hypot(ex, ey); g.fillStyle = col;
+  if (end > DEAD + 4) {
+    const P = u => [2 * u * (1 - u) * (2 * mx - ex / 2) + u * u * ex, 2 * u * (1 - u) * (2 * my - ey / 2) + u * u * ey], L = [], M = []; g.globalAlpha = h.al;
+    for (let i = 0; i <= 18; i++) { const u = (DEAD + 5) / end + (1 - (DEAD + 5) / end) * i / 18, [x, y] = P(u), [p, q] = P(u + 0.01), t = Math.hypot(p - x, q - y) || 1, w = 1.5 + 3.4 * u * u + shake * 0.5, nx = -(q - y) / t * w, ny = (p - x) / t * w; L.push([x + nx, y + ny]); M.unshift([x - nx, y - ny]); }
+    g.beginPath(); for (const [x, y] of [...L, ...M]) g.lineTo(x, y); g.fill();
+  }
+  // thumb: wide enough to show around a real one
+  if (!h.shot || k > 0) { const T = Math.max(0, h.size * pop * (h.shot ? 0.4 + 0.6 * k : 1) + shake * 1.6); g.globalAlpha = see * 0.28; g.fillStyle = CREAM; g.beginPath(); g.arc(ex, ey, T, 0, TAU); g.fill(); g.globalAlpha = see; g.strokeStyle = col; g.lineWidth = full ? 4 : 3; g.stroke(); g.fillStyle = col; g.beginPath(); g.arc(ex, ey, h.size * 0.28, 0, TAU); g.fill(); }
+  g.restore();
 }

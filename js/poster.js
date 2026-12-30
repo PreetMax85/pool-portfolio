@@ -8,7 +8,7 @@ export function mark(g, e) { const s = g.shots.at(-1); if (e.t === 'rail') s.rai
 export function turn(g, geo) { const f = ([x, y]) => [y / g.hy * geo.hx, x / g.hx * geo.hy]; for (const s of g.shots) { s.from = f(s.from); s.rails = s.rails.map(f); s.pots = s.pots.map(([n, x, y]) => [n, ...f([x, y])]); for (const k in s.lines) s.lines[k] = s.lines[k].map(f); } g.hx = geo.hx; g.hy = geo.hy; }
 const many = (n, a, b = a + 's') => `${n} ${n === 1 ? a : b}`;
 export function tally(g) { const n = g.shots.length, miss = g.shots.filter(s => !s.pots.some(p => p[0])).length; return { n, miss, scratch: g.shots.filter(s => s.pots.some(p => !p[0])).length, rails: g.shots.reduce((a, s) => a + s.rails.length, 0) }; }
-export function headline(g) { const { n, miss, scratch } = tally(g); return !miss && !scratch ? ['Ran the', 'table.'] : ['Cleared', `in ${n}.`]; }
+export function headline(g) { const { n, miss, scratch } = tally(g); return n === 1 && !miss ? ['One', 'shot.'] : !miss && !scratch ? ['Ran the', 'table.'] : ['Cleared', `in ${n}.`]; }
 
 export function paintPoster(cv, g, { mood, when, host }) {
   const W = cv.width = 1080, H = cv.height = 1350, M = 64, c = cv.getContext('2d'), font = (w, s) => { c.font = `${w} ${s}px "Schibsted Grotesk", Arial, sans-serif`; }, q = tally(g);

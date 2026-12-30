@@ -1,12 +1,12 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Table, R, K, G, makeBall, makeGeo, pots, trace, assist, wrap } from '../js/physics.js'; import { geometry, scatter } from '../js/layout.js';
+import { Table, R, K, G, makeBall, makeGeo, pots, trace, assist, wrap } from '../js/physics.js'; import { geometry, scatter } from '../js/layout.js'; import { trick } from '../js/trick.js';
 const run = t => { let k = 0; const ev = []; while (t.moving() && k++ < 240 * 60) { t.step(); ev.push(...t.events); t.events.length = 0; } assert(!t.moving()); return { ev, s: k / 240 }; };
 const SCREENS = { 'small phone': [320, 568, 20], iPhone: [390, 760, 22], 'tall Android': [412, 915, 22], 'phone sideways': [844, 390, 20], tablet: [820, 1180, 30], laptop: [1280, 720, 32], monitor: [1920, 1080, 36], pane: [720, 800, 28] };
 const table = s => { const { geo } = geometry(...SCREENS[s]); return new Table(geo, scatter(geo)); };
 
 test('on every screen the hinted first shot pots Projects, at any sensible power', () => {
   for (const s in SCREENS) for (const power of [0.35, 0.5, 0.65, 0.8]) {
-    const t = table(s), a = Math.atan2(t.balls[1].y - t.cue.y, t.balls[1].x - t.cue.x); assert.equal(trace(t, a).ball?.n, 1, s + ' line is blocked');
+    const t = table(s), a = pots(t).find(p => p.b.n === 1).angle; assert.equal(trace(t, a).ball?.n, 1, s + ' line is blocked');
     t.shoot(a, power); const { ev } = run(t); assert(ev.some(e => e.t === 'pot' && e.b.n === 1), `${s} at ${power}`);
   }
 });
@@ -31,3 +31,9 @@ test('matches textbook pool', () => {
   t = new Table(g, [makeBall(0, -0.3, R), makeBall(1, 0, 0)]); t.cue.vx = 3; while (!t.events.length) t.step(); const [a, b] = t.balls, ang = Math.abs(wrap(Math.atan2(a.vy, a.vx) - Math.atan2(b.vy, b.vx))) * 180 / Math.PI; assert(ang > 80 && ang < 95, 'balls part at about 90 degrees: ' + ang);
 });
 test('aim assist only leans when nearly right', () => { const t = table('iPhone'), p = pots(t)[0]; assert(Math.abs(wrap(assist(t, p.angle + 0.012) - p.angle)) < 0.004); assert.equal(assist(new Table(t.geo, [t.balls[0]]), 1), 1); });
+test('the trick rack: one straight, hard shot pots all five', async () => {
+  for (const s of ['small phone', 'iPhone', 'tall Android', 'laptop', 'monitor']) {
+    const { geo } = geometry(...SCREENS[s]), f = await trick(geo, 6000); assert(f, `${s}: no setup found`);
+    for (const off of [-0.004, 0, 0.004]) { const t = new Table(geo, f()); t.shoot((geo.tall ? -Math.PI / 2 : 0) + off, 1); run(t); assert.equal(t.targets.length, 0, s); }
+  }
+});
