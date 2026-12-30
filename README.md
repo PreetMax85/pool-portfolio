@@ -3,8 +3,9 @@
 A portfolio you play. The whole screen is a pool table. Pot one of five balls and its section opens.
 
 - Drag anywhere, pull back, let go. The ring around the cue ball closes at full power. Drag back to where you started to cancel.
+- Tap a ball or its name to open that section without playing. The ball stays on the table.
 - Keyboard: arrows aim and set power, space shoots, Shift is finer.
-- **Index** lists every section for people who would rather read. Sections have links: `#projects`, `#work`, `#skills`, `#about`, `#contact`.
+- **Index** lists every section for people who would rather read, and each one leads on to the next. Sections have links: `#projects`, `#work`, `#skills`, `#about`, `#contact`.
 
 Plain HTML, CSS and ES modules. No build step.
 
@@ -19,6 +20,7 @@ Plain HTML, CSS and ES modules. No build step.
 | `js/draw.js`, `js/balls.js` | Table, guide dots, power ring, cue, balls |
 | `js/audio.js` | Every sound, synthesised. No audio files. |
 | `js/live.js` | The working model inside each project, built from that repo's rules |
+| `js/objects.js` | What each ball turns into, the flight, and an object for each project |
 | `js/mood.js` | Four cloths that follow the visitor's clock |
 | `js/poster.js` | Records a game and draws it as a poster |
 | `js/main.js` | Input, game loop, section pages |
