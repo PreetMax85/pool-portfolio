@@ -63,7 +63,9 @@ v0 is still in the first commit.
 - Preet approved cloths that follow the clock. Claude chose the colours and hours. *(Both)*
 - The idea comes from *The Hustler*, which describes how a poolroom changes through the day.
 - Cloths switch and never blend, because in-between colours looked muddy on a site we studied.
-- Tapping the cloth's name changes it. *(Claude)*
+- Tapping the cloth's name changes it. A popup with cloths and music was tried and removed: visitors don't choose the music. Camel and Slate were tried and dropped. *(Preet)*
+- Burgundy, the longest name, stays on the top row on narrow phones. *(Preet spotted it)*
+- **Black** is a fifth cloth, only for someone who clears the table in one shot. *(Claude. Preet likes it, but wants a more creative prize)*
 
 ## Playing
 
@@ -72,7 +74,12 @@ v0 is still in the first commit.
 | Drag anywhere, as far as you like | On a phone your thumb shouldn't cover the cue ball | Preet |
 | The ring closes at full power | You can see maximum power without a meter | Preet |
 | Full power at about a third of the screen's shorter side | Comfortable for a thumb. Pulling further changes nothing | Claude |
-| Drag back to the start to cancel | An easy way out | Claude |
+| Drag back to the start to cancel | An easy way out. The start is marked with a dashed ring and a × | Both |
+| A stretchy band runs from the × to a disc under the thumb | You can see where you started and how hard you're pulling. It bends, wobbles, and turns yellow at full power. Preet pointed to Ultrapool's marker and asked for more life; Claude drew this one | Both |
+| The opening balls are spread out and harder to pot | Preet found the old start too easy. Only Projects is a simple shot | Both |
+| Several balls in one shot open their pages one after another | The × used to throw away the waiting pages | Both |
+| A page starts to open about a second after the drop | At half a second it felt rushed, and the sounds piled up | Preet |
+| **The trick rack:** after a cleared table, "Rack again" sets up a cluster that one straight, hard shot can clear. A miss resets it | Preet wanted potting all five in one shot to be possible, with a surprise. From the opening layout the best of 7,200 simulated shots potted three. The setups in `js/trick.js` depend on the physics, so **changing friction or bounce means finding them again** | Both |
 | Tap a ball or its name to open its section | People tap things, and a tap used to do nothing. A drag from the same spot still shoots. On touch the target is 44px wide, because a ball is only about 20px. A mouse shows a pointer over anything you can open | Claude |
 | A tapped ball stays on the table | Nothing was potted, so the score and poster don't change, and you can still play for it | Claude |
 | Everything but the table disappears while aiming | The shot is the only thing that matters then. The name stays as a faint print | Preet |
@@ -84,28 +91,31 @@ v0 is still in the first commit.
 ## Physics
 
 - **Adapted from [Felt & Brass](https://github.com/marginsystems/felt-and-brass)** (MIT licence). General engines such as matter.js don't model a ball sliding and then gripping the cloth. *(Claude, after Preet asked for research)*
-- **The cloth is fast on purpose.** v0's was about four times too sticky.
+- **The cloth is fast, but less than it was.** Preet felt the cue ball rolled too long, so rolling friction doubled, cushions give back less, and soft shots start a little faster to make up for it. A full-power cue ball travels about 15% less and shots end about 30% sooner. v0's cloth was far too sticky. *(Preet)*
 - **Pockets pull slightly at the lip**, so near misses drop more kindly than in real life. *(Claude)*
 
 ## Movement
 
 | What moves | Why | Who |
 | --- | --- | --- |
-| Letters of the name go thin under a passing ball | The name reacts without moving, so it stays readable | Claude |
+| Letters of the name go thin and faint under a ball, for as long as it is there | The name reacts without moving, and the white ball no longer disappears on it | Both |
 | The nearest rail dot lights when a ball hits the cushion | A quiet nod to how players aim with those dots | Claude |
 | The room lights up on arrival | A pool table's lamp coming on. It never delays playing | Claude |
 | The ball grows, rolls, flattens and turns over, in under a second | It has to look like one thing changing, not two pictures swapped. It never blocks a tap | Claude |
 | The clock winds back and the medal's ribbon drops, once each | They finish the landing. From the Index, everything is simply there | Claude |
 | The demo cue fades out | It used to run through the word "Index" | Claude |
 
-There are no scroll effects. Our research found they put some hiring reviewers off. Visitors who ask their device for less motion get less. *(Claude)*
+There are no scroll effects. Our research found they put some hiring reviewers off. Visitors who ask their device for less motion get less: pages fade in instead of flooding, with the same pauses and sounds. *(Claude)*
 
 ## Sound
 
 - **Made in code, with no audio files.** Preet found the first version clunky. Now each sound is modelled on its material, and harder hits are brighter as well as louder. *(Both)*
 - **Each section has its own soft note**, so clearing the table plays a small tune. *(Claude)*
 - **The bug to remember:** it was silent on most devices, because the echo only worked at 44.1 kHz and most run at 48 kHz. Always test at 48.
-- **Still open:** Preet finds it unlike real pool, and will supply a reference recording to match. *(Preet)*
+- **Balls: "Softer". Cushion: "Thud and cloth".** Preet picked both by ear. Claude shaped the ball sound to match real recordings on Freesound, by measuring them; no recording is used on the site. *(Preet)*
+- **A drop, then a whoosh, then a note, never together.** *(Preet)*
+- **Lounge music plays from the first touch**, because browsers block sound before it. Bass, electric piano and vibraphone, made in code, never the same twice. No drums, brushes, shaker or pool sounds: Preet found they felt off. "Sound off" stops it. *(Preet)*
+- **Claude can't hear.** Every sound was judged by measurement, then by Preet's ears.
 
 ## Labels
 
@@ -148,6 +158,10 @@ Share, Save and "beat my score" links need the site's own address, so they don't
 ## Not done yet
 
 - **ConnectWise story:** needs Preet's words and photos. Preet is happy with the entry as it is for now.
+- **Fresh eyes:** a new session should review the whole thing before it goes further. *(Preet)*
+- **Table direction on a laptop:** Preet asked whether it should stand upright, as on a phone. Not decided. Claude would keep it sideways: upright, it would fill under a third of the screen.
+- **A better one-shot prize** than the black cloth. *(Preet)*
+- **Resume and older portfolio:** Preet will share them once the site is done.
 - **Real devices:** checks run in a simulated phone. Only Preet has played it on a real one.
 - **Putting it online:** preetjain.com is untouched.
 
@@ -186,6 +200,7 @@ Kept here so nobody has to rediscover why.
 | Run mode and power-ups | The core game had to be good first | Yes, as the roguelike |
 | Spin control | More to learn, more buttons | Yes, with the roguelike |
 | "Play a shot for me" button | The demo and the Index already cover it | Unlikely |
+| Music that adds an instrument for every ball potted | Preet liked the plain lounge more | Maybe |
 | Arcade jingle when a page opens | Part of why the sound felt clunky | No |
 | Pages that animate as you scroll | Our research found they put some hiring reviewers off | No |
 | Points, levels, achievements | One designer built all of these into a portfolio, then removed them | No |

@@ -5,7 +5,7 @@
 // They follow Alciatore TP A.17 and Mathavan et al. 2010.
 
 export const R = 0.033, TICK = 1 / 240, G = 9.81;
-export const K = { slide: 0.2, roll: 0.0135, spin: 9, ball: 0.95, rail: 0.8, railGrip: 0.14, stop: 0.012, min: 0.35, max: 5.2 };
+export const K = { slide: 0.2, roll: 0.03, spin: 9, ball: 0.95, rail: 0.73, railGrip: 0.14, stop: 0.012, min: 0.35, max: 5.2, curve: 1.15 };
 const KNUCKLE = 0.014, CORNER = 0.103, SIDE = 0.088, LIP = 0.02, EPS = 1e-8;
 
 // The table takes whatever proportions the screen has. Middle pockets go on the longer sides.
@@ -37,7 +37,7 @@ export class Table {
   }
 
   shoot(angle, power) {
-    const v = K.min + (K.max - K.min) * Math.pow(Math.min(1, power), 1.45), c = this.cue;
+    const v = K.min + (K.max - K.min) * Math.pow(Math.min(1, power), K.curve), c = this.cue;
     c.vx = Math.cos(angle) * v; c.vy = Math.sin(angle) * v; c.wx = c.wy = c.wz = 0; this.time = 0;
   }
 

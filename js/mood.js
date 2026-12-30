@@ -5,6 +5,7 @@ export const MOODS = {
   day: { name: 'Spruce', cloth: '#0f7a55', rail: '#0a5f43', frame: '#06402e', hole: '#04110d', shade: 'rgba(3,40,28,.34)', sun: [0.32, 0.42] },
   dusk: { name: 'Burgundy', cloth: '#7d2440', rail: '#641a32', frame: '#430f21', hole: '#17050b', shade: 'rgba(45,5,20,.42)', sun: [-1.35, 0.5] },
   late: { name: 'Midnight', cloth: '#152b55', rail: '#102143', frame: '#0a152c', hole: '#03070f', shade: 'rgba(3,8,24,.5)', sun: 'lamp' },
+  black: { name: 'Black', cloth: '#1f1f25', rail: '#17171b', frame: '#0c0c0f', hole: '#000', shade: 'rgba(0,0,0,.5)', sun: [0.5, 0.6] },   // not on the clock: only for someone who clears the table in one shot
 };
 export const byHour = h => h < 5 || h >= 21 ? 'late' : h < 9 ? 'dawn' : h < 17 ? 'day' : 'dusk';
-export const after = k => { const a = Object.keys(MOODS); return a[(a.indexOf(k) + 1) % a.length]; };
+export const after = (k, black) => { const a = Object.keys(MOODS).filter(m => black || m !== 'black'); return a[(a.indexOf(k) + 1) % a.length]; };
