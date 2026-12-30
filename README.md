@@ -21,7 +21,7 @@ Plain HTML, CSS and ES modules. No build step.
 | `js/audio.js` | Every sound, synthesised. No audio files. |
 | `js/live.js` | The working model inside each project, built from that repo's rules |
 | `js/objects.js` | What each ball turns into, the flight, and an object for each project |
-| `js/songs.js` | The five lounge songs, written as notes and chords |
+| `js/songs.js` | The three songs, written as notes and chords |
 | `js/room.js` | The instruments that play them, also made in code |
 | `js/trick.js` | The one-shot trick rack. Depends on the numbers in `physics.js` |
 | `js/mood.js` | Four cloths that follow the visitor's clock, and one to win |

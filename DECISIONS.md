@@ -49,6 +49,8 @@ v0 is still in the first commit.
 | After a game, the email subject carries your score | An easy way to start a conversation. No shots, no subject | Claude |
 | A plain strip behind the × once a page scrolls | Text used to run under the button on phones and smaller windows | Claude |
 | The Index link | Some people won't play, and they still need everything | Claude |
+| One line of facts beside each section in the Index | It was five bare words, with half a laptop screen empty. All of it is already on the site | Claude |
+| "Try the trick shot" in the Index, and no preetjain.com link there | The link would point at the site you are on. It is still on the Contact page | Preet |
 | Sections opened from the Index lead to the next one, then back to the Index | The button at the end used to drop readers on the pool table. The × still goes there. Sections you pot are unchanged | Claude |
 
 ### The four cloths
@@ -88,7 +90,7 @@ v0 is still in the first commit.
 | Everything but the table disappears while aiming | The shot is the only thing that matters then. The name stays as a faint print | Preet |
 | **Aim help** | A shot within about one degree of a pot is nudged towards it. It makes phones forgiving | Claude |
 | The aim from just before you let go is used | Thumbs roll as they lift, which used to spoil shots | Claude |
-| The first shot always works | Copying the demo pots Projects, tested on eight screen shapes | Claude |
+| The first shot always works | Copying the demo pots Projects, tested on eight screen shapes. On very tall, wide or square windows the cue ball starts a little to one side to keep that true (1 miss in 1,197 shapes, down from 89) | Claude |
 | No spin control | More to learn, more buttons. It can return with the roguelike | Claude |
 
 ## Physics
@@ -118,10 +120,11 @@ There are no scroll effects. Our research found they put some hiring reviewers o
 - **Balls: "Softer". Cushion: "Thud and cloth".** Preet picked both by ear. Claude shaped the ball sound to match real recordings on Freesound, by measuring them; no recording is used on the site. *(Preet)*
 - **A drop, then a whoosh, then a note, never together.** *(Preet)*
 - **Lounge music plays from the first touch**, because browsers block sound before it. "Sound off" stops it, and has a speaker icon beside it. *(Preet)*
-- **Five written songs, in order, on repeat:** an easy swing, a light bossa, a slow ballad, a warm soul groove and a small waltz, about 11 minutes in all. Each has an opening, quiet and full parts, and an ending. Before this, one random loop played forever and felt like a single tune. *(Preet asked for the playlist; Claude wrote the songs. **Waiting for Preet's ears**)*
+- **Three written songs, in order, on repeat:** an easy swing, a warm soul groove and a slow ballad, about 7 minutes in all. Each has an opening, quiet and full parts, and an ending. Before this, one random loop played forever and felt like a single tune. Claude wrote five; a bossa and a waltz were cut because they sounded least like a pool hall, and are still in the git history. *(Preet asked for a playlist, then for two or three; Claude wrote and chose them. **Waiting for Preet's ears**)*
+- **The pool hall mix:** an organ holds the chords, the bass is deeper, the room is bigger and darker, and everything is a little slower. The lounge mix is one setting away (`hall` in `js/room.js`). The organ has no spinning speaker, because that is a wobble. *(Preet asked for a pool hall feel; Claude chose how)*
 - **No vibraphone.** It twitched in Preet's ear. Its high tick and the volume wobble are both gone: every note starts softly and only fades, and a test checks that. The loudest moment of the top end is 12 dB softer than before. *(Preet)*
 - **No drums, brushes, shaker or pool sounds** in the music: Preet found they felt off. *(Preet)*
-- **All five songs keep to one or two sharps**, so each section's soft note fits whatever is playing. *(Claude)*
+- **All three songs keep to one or two sharps**, so each section's soft note fits whatever is playing. *(Claude)*
 - **Claude can't hear.** Every sound was judged by measurement, then by Preet's ears.
 
 ## Labels
@@ -166,9 +169,8 @@ Share, Save and "beat my score" links need the site's own address, so they don't
 
 - **ConnectWise story:** needs Preet's words and photos. Preet is happy with the entry as it is for now.
 - **Fresh eyes, done 30 December.** What the review found and nobody has decided on yet *(Claude)*:
-  - The home page and the Index give a busy recruiter no facts. The Index is five words, with half a laptop screen empty.
+  - The home page gives a busy recruiter no facts beyond "Software engineer."
   - Skills is the weakest page: a huge title, tiny "where used" notes, and Python with nothing under it.
-  - On very tall or ultrawide windows, copying the demo can miss: 89 of 1,197 shapes tried. Phones, tablets and common laptops are fine.
 - **Music:** Preet has to listen before it is final.
 - **Table direction on a laptop:** Preet asked whether it should stand upright, as on a phone. Not decided. Claude would keep it sideways: upright, it would fill under a third of the screen.
 - **A better one-shot prize** than the black cloth. *(Preet)*

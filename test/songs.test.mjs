@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { pluck } from '../js/room.js'; import { SONGS, score, bars, chord, voice, midi } from '../js/songs.js';
 const G = new Set([0, 2, 4, 6, 7, 9, 11]), D = new Set([1, 2, 4, 6, 7, 9, 11]);
-test('five songs, every bar adds up, and the tunes stay in key and fit their chords', () => {
-  assert.equal(SONGS.length, 5);
+test('three songs, every bar adds up, and the tunes stay in key and fit their chords', () => {
+  assert.equal(SONGS.length, 3);
   for (const s of SONGS) for (const p of ['A', 'B']) {
     const b = bars(s[p]), c = s[p].chords.split('|'); assert.equal(b.length, 8, s.name); assert.equal(c.length, 8, s.name);
     b.forEach((x, i) => { assert.equal(x.reduce((a, n) => a + n.len, 0), s.eighths || 8, `${s.name} ${p}${i + 1}`); let at = 0; const cs = c[i].split(' ').map(chord);
